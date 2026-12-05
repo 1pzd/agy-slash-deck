@@ -2,6 +2,12 @@
 
 All notable changes to **SlashDeck (`agy-slash-deck`)** will be documented in this file.
 
+## [1.1.1] - 2026-12-05
+
+### Improved
+- Added vivid accent hover highlight (`mouseenter` / `focusin`) and subtle scale/elevation feedback to both the toolbar and edge `/` shortcut buttons.
+- Replaced native Electron `title` hints (which often fail to appear inside frameless `-webkit-app-region: no-drag` titlebars) with an instant, viewport-clamped floating tooltip (`#ag-slash-deck-tooltip`) matching the host dark/light theme and 5 UI languages.
+
 ## [1.1.0] - 2026-12-05
 
 ### Added

@@ -41,6 +41,9 @@
 
   let toolbarBtnEl = null;
   let edgeBtnEl = null;
+  let hoveredBtn = null;
+  let tooltipEl = null;
+  let tooltipAnchorBtn = null;
   let hostEl = null;
   let shadowRoot = null;
   let syncScheduled = false;
@@ -399,9 +402,80 @@
     return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" stroke-opacity="0.48"/><path d="M14.5 7.5L9.5 16.5"/></svg>`;
   }
 
+  function ensureTooltipEl() {
+    if (tooltipEl && tooltipEl.isConnected) return tooltipEl;
+    tooltipEl = document.createElement('div');
+    tooltipEl.id = 'ag-slash-deck-tooltip';
+    tooltipEl.className = 'ag-sd-tooltip notranslate';
+    tooltipEl.setAttribute('data-ag-no-i18n', '1');
+    tooltipEl.setAttribute('role', 'tooltip');
+    tooltipEl.style.cssText = [
+      'position:fixed',
+      'top:-9999px',
+      'left:-9999px',
+      'z-index:2147483647',
+      'padding:5px 10px',
+      'border-radius:8px',
+      'font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif',
+      'font-size:12px',
+      'font-weight:500',
+      'line-height:1.35',
+      'white-space:nowrap',
+      'pointer-events:none',
+      'opacity:0',
+      'transform:translateY(-3px)',
+      'transition:opacity 120ms ease,transform 120ms ease',
+    ].join(';');
+    if (document.body) document.body.appendChild(tooltipEl);
+    return tooltipEl;
+  }
+
+  function showTooltip(btn) {
+    if (state.destroyed || !btn || !btn.isConnected) return;
+    const tip = ensureTooltipEl();
+    if (!tip || !tip.isConnected) return;
+    const theme = readHostTheme();
+    const copy = t();
+    tooltipAnchorBtn = btn;
+    tip.textContent = copy.btnTitle || 'SlashDeck (Alt + /)';
+    tip.style.background = theme.isDark ? '#23242a' : '#ffffff';
+    tip.style.color = theme.fg;
+    tip.style.border = `1px solid ${theme.border}`;
+    tip.style.boxShadow = theme.isDark
+      ? '0 8px 24px rgba(0, 0, 0, 0.42)'
+      : '0 8px 24px rgba(15, 23, 42, 0.14)';
+
+    const btnRect = btn.getBoundingClientRect();
+    const tipRect = tip.getBoundingClientRect();
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+
+    let left = btnRect.left + btnRect.width / 2 - tipRect.width / 2;
+    left = Math.max(8, Math.min(vw - tipRect.width - 8, left));
+    let top = btnRect.bottom + 8;
+    if (top + tipRect.height > vh - 8 && btnRect.top - tipRect.height - 8 >= 8) {
+      top = btnRect.top - tipRect.height - 8;
+    }
+
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(top)}px`;
+    tip.style.opacity = '1';
+    tip.style.transform = 'translateY(0)';
+  }
+
+  function hideTooltip() {
+    tooltipAnchorBtn = null;
+    if (!tooltipEl) return;
+    tooltipEl.style.opacity = '0';
+    tooltipEl.style.transform = 'translateY(-3px)';
+  }
+
   function applyBorderButtonStyle(btn, isEdge) {
     const theme = readHostTheme();
+    const isHovered = hoveredBtn === btn;
+    const isActive = state.open || isHovered;
     if (isEdge) {
+      const hoverBg = `color-mix(in srgb, ${theme.accent} ${state.open ? '18%' : '14%'}, ${theme.bg})`;
       btn.style.cssText = [
         'position:fixed',
         'top:54px',
@@ -410,9 +484,9 @@
         'height:30px',
         'padding:0 10px',
         'border-radius:999px',
-        `border:1px solid ${state.open ? theme.accent : theme.border}`,
-        `background:${theme.bg}`,
-        `color:${state.open ? theme.accent : theme.fg}`,
+        `border:1px solid ${isActive ? theme.accent : theme.border}`,
+        `background:${isActive ? hoverBg : theme.bg}`,
+        `color:${isActive ? theme.accent : theme.fg}`,
         'display:inline-flex',
         'align-items:center',
         'gap:5px',
@@ -420,31 +494,65 @@
         'font-weight:600',
         'font-family:system-ui,-apple-system,"Segoe UI",sans-serif',
         'cursor:pointer',
-        'box-shadow:0 4px 14px rgba(0,0,0,0.18)',
+        `box-shadow:${isHovered ? '0 6px 18px rgba(0,0,0,0.26)' : '0 4px 14px rgba(0,0,0,0.18)'}`,
+        `transform:${isHovered ? 'translateY(-1px)' : 'none'}`,
         '-webkit-app-region:no-drag',
         'app-region:no-drag',
-        'transition:transform 120ms ease,border-color 120ms ease',
+        'transition:background 120ms ease,color 120ms ease,transform 120ms ease,border-color 120ms ease,box-shadow 120ms ease',
       ].join(';');
     } else {
+      const openBg = theme.isDark ? 'rgba(217,119,87,0.22)' : 'rgba(217,119,87,0.16)';
+      const hoverBg = `color-mix(in srgb, ${theme.accent} 18%, transparent)`;
+      const hoverBorder = `color-mix(in srgb, ${theme.accent} 42%, transparent)`;
       btn.style.cssText = [
+        'box-sizing:border-box',
         'width:28px',
         'height:28px',
         'padding:0',
         'margin-right:4px',
-        'border:0',
+        `border:1px solid ${state.open ? hoverBorder : isHovered ? hoverBorder : 'transparent'}`,
         'border-radius:8px',
-        `background:${state.open ? (theme.isDark ? 'rgba(217,119,87,0.2)' : 'rgba(217,119,87,0.15)') : 'transparent'}`,
-        `color:${state.open ? theme.accent : theme.fg}`,
+        `background:${state.open ? openBg : isHovered ? hoverBg : 'transparent'}`,
+        `color:${isActive ? theme.accent : theme.fg}`,
         'display:inline-flex',
         'align-items:center',
         'justify-content:center',
         'flex-shrink:0',
         'cursor:pointer',
+        `transform:${isHovered && !state.open ? 'scale(1.06)' : 'none'}`,
         '-webkit-app-region:no-drag',
         'app-region:no-drag',
-        'transition:background 120ms ease,transform 120ms ease,color 120ms ease',
+        'transition:background 120ms ease,border-color 120ms ease,transform 120ms ease,color 120ms ease',
       ].join(';');
     }
+  }
+
+  function attachButtonInteractions(btn, isEdge) {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      hideTooltip();
+      setOpen(!state.open);
+    });
+    btn.addEventListener('mouseenter', () => {
+      hoveredBtn = btn;
+      applyBorderButtonStyle(btn, isEdge);
+      showTooltip(btn);
+    });
+    btn.addEventListener('mouseleave', () => {
+      if (hoveredBtn === btn) hoveredBtn = null;
+      applyBorderButtonStyle(btn, isEdge);
+      if (tooltipAnchorBtn === btn) hideTooltip();
+    });
+    btn.addEventListener('focusin', () => {
+      hoveredBtn = btn;
+      applyBorderButtonStyle(btn, isEdge);
+      showTooltip(btn);
+    });
+    btn.addEventListener('focusout', () => {
+      if (hoveredBtn === btn) hoveredBtn = null;
+      applyBorderButtonStyle(btn, isEdge);
+      if (tooltipAnchorBtn === btn) hideTooltip();
+    });
   }
 
   function syncBorderButton() {
@@ -454,6 +562,8 @@
     const toolbar = dockMode === 'edge' ? null : findActiveToolbar();
 
     if (toolbar) {
+      if (hoveredBtn === edgeBtnEl) hoveredBtn = null;
+      if (tooltipAnchorBtn === edgeBtnEl) hideTooltip();
       edgeBtnEl?.remove();
       if (!toolbarBtnEl) {
         toolbarBtnEl = document.createElement('button');
@@ -462,12 +572,9 @@
         toolbarBtnEl.setAttribute('data-ag-no-i18n', '1');
         toolbarBtnEl.setAttribute('data-testid', 'ag-slash-deck-btn');
         toolbarBtnEl.innerHTML = createButtonSvg();
-        toolbarBtnEl.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          setOpen(!state.open);
-        });
+        attachButtonInteractions(toolbarBtnEl, false);
       }
-      toolbarBtnEl.setAttribute('title', copy.btnTitle);
+      toolbarBtnEl.removeAttribute('title');
       toolbarBtnEl.setAttribute('aria-label', copy.btnTitle);
       applyBorderButtonStyle(toolbarBtnEl, false);
 
@@ -485,6 +592,8 @@
         toolbar.appendChild(toolbarBtnEl);
       }
     } else {
+      if (hoveredBtn === toolbarBtnEl) hoveredBtn = null;
+      if (tooltipAnchorBtn === toolbarBtnEl) hideTooltip();
       toolbarBtnEl?.remove();
       if (!edgeBtnEl) {
         edgeBtnEl = document.createElement('button');
@@ -492,18 +601,19 @@
         edgeBtnEl.className = 'ag-sd-edge-btn notranslate';
         edgeBtnEl.setAttribute('data-ag-no-i18n', '1');
         edgeBtnEl.setAttribute('data-testid', 'ag-slash-deck-btn');
-        edgeBtnEl.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          setOpen(!state.open);
-        });
+        attachButtonInteractions(edgeBtnEl, true);
       }
       edgeBtnEl.innerHTML = `${createButtonSvg()}<span>${copy.edgeLabel}</span>`;
-      edgeBtnEl.setAttribute('title', copy.btnTitle);
+      edgeBtnEl.removeAttribute('title');
       edgeBtnEl.setAttribute('aria-label', copy.btnTitle);
       applyBorderButtonStyle(edgeBtnEl, true);
       if (edgeBtnEl.parentElement !== document.body && document.body) {
         document.body.appendChild(edgeBtnEl);
       }
+    }
+
+    if (tooltipAnchorBtn && hoveredBtn === tooltipAnchorBtn && tooltipAnchorBtn.isConnected) {
+      showTooltip(tooltipAnchorBtn);
     }
   }
 
@@ -1048,6 +1158,7 @@
   }
 
   window.addEventListener('keydown', onGlobalKeyDown, true);
+  window.addEventListener('blur', hideTooltip);
 
   if (typeof MutationObserver === 'function' && document.body) {
     observer = new MutationObserver(() => scheduleSync());
@@ -1079,6 +1190,10 @@
     if (syncTimer) clearInterval(syncTimer);
     if (observer) observer.disconnect();
     window.removeEventListener('keydown', onGlobalKeyDown, true);
+    window.removeEventListener('blur', hideTooltip);
+    hoveredBtn = null;
+    tooltipAnchorBtn = null;
+    tooltipEl?.remove();
     toolbarBtnEl?.remove();
     edgeBtnEl?.remove();
     hostEl?.remove();

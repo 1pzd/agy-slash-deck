@@ -1,6 +1,6 @@
 {
   "name": "agy-slash-deck",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "SlashDeck (agy-slash-deck): Instant border command deck with 5-language docs, search, favorites, and one-click execution for Google Antigravity.",

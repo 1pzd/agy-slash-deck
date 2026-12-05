@@ -50,3 +50,12 @@ test('buildZipArchive produces a valid ZIP container with expected files', () =>
   assert.equal(zip.readUInt32LE(zip.length - 22), 0x06054b50);
   assert.equal(zip.includes(Buffer.from('agy-slash-deck/plugin.json', 'utf8')), true);
 });
+
+test('injected-client implements hover highlight and floating tooltip cleanup', () => {
+  const src = fs.readFileSync(path.join(REPO_ROOT, 'sidecars', 'deck', 'injected-client.js'), 'utf8');
+  assert.ok(src.includes('ag-slash-deck-tooltip'));
+  assert.ok(src.includes('attachButtonInteractions'));
+  assert.ok(src.includes("addEventListener('mouseenter'"));
+  assert.ok(src.includes("addEventListener('mouseleave'"));
+  assert.ok(src.includes('tooltipEl?.remove()'));
+});
