@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SlashDeck</title>
+  <script src="/preload.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: var(--background, #18191d);
+      --fg: var(--foreground, #eceef2);
+      --muted: var(--muted-foreground, #969aa6);
+      --card: var(--card, rgba(255, 255, 255, 0.045));
+      --card-hover: rgba(255, 255, 255, 0.085);
+      --border: var(--border, rgba(255, 255, 255, 0.12));
+      --accent: var(--primary, #d97757);
+    }
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        --bg: var(--background, #faf9f5);
+        --fg: var(--foreground, #181a1f);
+        --muted: var(--muted-foreground, #646974);
+        --card: var(--card, #ffffff);
+        --card-hover: #f3f4f6;
+        --border: var(--border, rgba(15, 23, 42, 0.12));
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: var(--bg); color: var(--fg);
+      font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+    }
+    .app { display: flex; flex-direction: column; height: 100%; }
+    .header { padding: 12px 14px 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .title { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 14px; }
+    .badge {
+      font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-weight: 600;
+    }
+    .toolbar-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+    .btn-sm {
+      height: 25px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--card); color: var(--fg); font-size: 11px; cursor: pointer;
+    }
+    .btn-sm:hover { background: var(--card-hover); }
+    .btn-sm.active { border-color: var(--accent); color: var(--accent); }
+    .inputs { display: flex; flex-direction: column; gap: 6px; }
+    .input {
+      width: 100%; height: 32px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card); color: var(--fg);
+      font-size: 12.5px; outline: none;
+    }
+    .input:focus { border-color: var(--accent); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tab {
+      padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+      background: transparent; color: var(--muted); font-size: 11px; cursor: pointer;
+    }
+    .tab.active {
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+      color: var(--accent); font-weight: 600;
+    }
+    .list { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 11px;
+      background: var(--card); display: flex; flex-direction: column; gap: 5px;
+    }
+    .card:hover { background: var(--card-hover); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+    .card.disabled-item { opacity: 0.58; }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .cmd-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .fav-btn {
+      width: 21px; height: 21px; padding: 0; border: 0; border-radius: 6px;
+      background: transparent; color: var(--muted); font-size: 14px; cursor: pointer;
+    }
+    .fav-btn:hover { background: var(--card-hover); color: #eab308; }
+    .fav-btn.is-fav { color: #eab308; }
+    .cmd-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700; font-size: 13px; color: var(--accent);
+    }
+    .cmd-title { font-weight: 600; font-size: 12.5px; }
+    .tag { font-size: 10.5px; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--border); color: var(--muted); }
+    .tag.hot { border-color: color-mix(in srgb, var(--accent) 40%, transparent); color: var(--accent); }
+    .actions { display: flex; gap: 5px; }
+    .act {
+      height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--fg); font-size: 11px; cursor: pointer;
+    }
+    .act:hover { border-color: var(--accent); color: var(--accent); }
+    .act.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .act.primary:hover { filter: brightness(1.08); color: #fff; }
+    .summary { font-size: 12.5px; line-height: 1.48; }
+    .detail { font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+    .example {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px; color: var(--muted); padding: 4px 7px; border-radius: 6px;
+      background: color-mix(in srgb, var(--fg) 4%, transparent); word-break: break-all;
+    }
+    .footer {
+      padding: 6px 12px; border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--muted); display: flex; justify-content: space-between;
+    }
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; padding: 7px 12px; border-radius: 8px;
+      background: #18181b; color: #fff; font-size: 12px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 140ms ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="top-bar">
+        <div class="title">
+          <span id="ui-title">SlashDeck</span>
+          <span class="badge" id="count-badge">0</span>
+        </div>
+        <div class="toolbar-btns">
+          <button class="btn-sm" id="btn-dock" type="button"></button>
+          <button class="btn-sm" id="btn-lang" type="button"></button>
+          <button class="btn-sm" id="btn-disabled" type="button"></button>
+          <button class="btn-sm" id="btn-refresh" type="button"></button>
+        </div>
+      </div>
+      <div class="inputs">
+        <input class="input" id="search-input" type="search" autocomplete="off" />
+        <input class="input" id="extra-input" type="text" autocomplete="off" />
+      </div>
+      <div class="tabs" id="tabs"></div>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="footer">
+      <span id="status-text">...</span>
+      <span id="footer-tip"></span>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const I18N = {
+      'zh-CN': {
+        title: 'SlashDeck · 斜杠控制台',
+        searchPlaceholder: '搜索 /命令、中文用途、关键词或插件名...',
+        extraPlaceholder: '可选：附带参数/正文（点击调用时自动拼接）',
+        favTab: '★ 收藏',
+        recentTab: '🕒 最近',
+        showDisabled: '含已禁用',
+        refresh: '↻ 刷新',
+        dockAuto: '停靠: 自动',
+        dockToolbar: '停靠: 顶栏',
+        dockEdge: '停靠: 右侧边',
+        langLabel: 'EN',
+        hot: '常用',
+        disabledSuffix: '已禁用',
+        fill: '填入',
+        run: '▶ 调用',
+        copy: '复制',
+        copyCli: '复制 CLI',
+        examplePrefix: '示例：',
+        empty: '没有匹配的命令',
+        statusReady: (n) => `当前可用 ${n} 个命令`,
+        tip: '主窗口按 Alt + / 或点击边框按键也可随时弹出',
+      },
+      en: {
+        title: 'SlashDeck',
+        searchPlaceholder: 'Search /command, description, or plugin...',
+        extraPlaceholder: 'Optional: arguments or prompt suffix...',
+        favTab: '★ Favorites',
+        recentTab: '🕒 Recent',
+        showDisabled: 'Disabled',
+        refresh: '↻ Refresh',
+        dockAuto: 'Dock: Auto',
+        dockToolbar: 'Dock: Toolbar',
+        dockEdge: 'Dock: Edge',
+        langLabel: '中文',
+        hot: 'Popular',
+        disabledSuffix: 'Disabled',
+        fill: 'Insert',
+        run: '▶ Run',
+        copy: 'Copy',
+        copyCli: 'Copy CLI',
+        examplePrefix: 'Example: ',
+        empty: 'No matching commands found',
+        statusReady: (n) => `${n} commands available`,
+        tip: 'Press Alt + / or click the border button anytime',
+      },
+    };
+
+    const state = {
+      catalog: null,
+      prefs: { lang: 'zh-CN', dockMode: 'auto', showDisabled: false, favorites: [], recent: [] },
+      query: '',
+      category: 'all',
+      extraText: '',
+    };
+
+    const t = () => I18N[state.prefs?.lang === 'en' ? 'en' : 'zh-CN'];
+
+    async function apiPost(url, payload = {}) {
+      const body = JSON.stringify(payload);
+      const res = typeof window.sidecar?.fetch === 'function'
+        ? await window.sidecar.fetch(url, { method: 'POST', body, headers: { 'Content-Type': 'application/json' } })
+        : await fetch(url, { method: 'POST', body, headers: { 'Content-Type': 'application/json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function handleInvoke(cmd, mode) {
+      const extra = state.extraText.trim();
+      const fullCmd = extra ? `/${cmd.name} ${extra}` : `/${cmd.name}`;
+      if (mode === 'copy' || cmd.surface === 'cli') {
+        await copyText(fullCmd);
+        showToast((state.prefs.lang === 'en' ? 'Copied ' : '已复制 ') + fullCmd);
+        return;
+      }
+      try {
+        const res = await apiPost('/api/invoke', { cmd, mode, extraText: extra });
+        if (res.prefs) state.prefs = res.prefs;
+        render();
+        if (res.ok) {
+          showToast(mode === 'run' ? `/${cmd.name}` : (state.prefs.lang === 'en' ? `Inserted /${cmd.name}` : `已填入 /${cmd.name}`));
+        } else {
+          await copyText(fullCmd);
+          showToast((state.prefs.lang === 'en' ? 'No active composer; copied ' : '未找到活跃输入框，已复制 ') + fullCmd);
+        }
+      } catch {
+        await copyText(fullCmd);
+        showToast((state.prefs.lang === 'en' ? 'Copied ' : '已复制 ') + fullCmd);
+      }
+    }
+
+    function filterCommands() {
+      const items = state.catalog?.commands || [];
+      const favSet = new Set(state.prefs?.favorites || []);
+      const recentList = state.prefs?.recent || [];
+      const recentIdx = new Map(recentList.map((n, i) => [n, i]));
+      const q = state.query.trim().toLowerCase();
+
+      const filtered = items.filter((cmd) => {
+        if (!state.prefs?.showDisabled && cmd.disabled) return false;
+        if (state.category === 'favorites' && !favSet.has(cmd.name)) return false;
+        else if (state.category === 'recent' && !recentIdx.has(cmd.name)) return false;
+        else if (!['all', 'favorites', 'recent'].includes(state.category) && cmd.category !== state.category) return false;
+        if (!q) return true;
+        const hay = ['/' + cmd.name, cmd.name, cmd.title, cmd.titleEn, cmd.summary, cmd.summaryEn, cmd.detail, cmd.detailEn, cmd.sourceLabel, ...(cmd.keywords || [])]
+          .join(' ').toLowerCase();
+        return q.split(/\s+/).every((p) => hay.includes(p));
+      });
+
+      if (state.category === 'recent') {
+        return [...filtered].sort((a, b) => (recentIdx.get(a.name) ?? 999) - (recentIdx.get(b.name) ?? 999));
+      }
+      if (state.category === 'all' && !q) {
+        return [...filtered].sort((a, b) => (favSet.has(a.name) ? 0 : 1) - (favSet.has(b.name) ? 0 : 1));
+      }
+      return filtered;
+    }
+
+    function render() {
+      const copy = t();
+      const isEn = state.prefs?.lang === 'en';
+      document.getElementById('ui-title').textContent = copy.title;
+      document.getElementById('search-input').placeholder = copy.searchPlaceholder;
+      document.getElementById('extra-input').placeholder = copy.extraPlaceholder;
+      document.getElementById('btn-lang').textContent = copy.langLabel;
+      document.getElementById('btn-disabled').textContent = copy.showDisabled;
+      document.getElementById('btn-disabled').classList.toggle('active', Boolean(state.prefs?.showDisabled));
+      document.getElementById('btn-refresh').textContent = copy.refresh;
+      document.getElementById('footer-tip').textContent = copy.tip;
+
+      const dm = state.prefs?.dockMode || 'auto';
+      document.getElementById('btn-dock').textContent =
+        dm === 'toolbar' ? copy.dockToolbar : dm === 'edge' ? copy.dockEdge : copy.dockAuto;
+
+      if (state.catalog?.stats) {
+        document.getElementById('status-text').textContent = copy.statusReady(state.catalog.stats.enabled);
+      }
+
+      const tabsEl = document.getElementById('tabs');
+      tabsEl.innerHTML = '';
+      const cats = [
+        { id: 'all', label: isEn ? 'All' : '全部', count: state.catalog?.stats?.enabled || 0 },
+        { id: 'favorites', label: copy.favTab, count: (state.prefs?.favorites || []).length },
+        { id: 'recent', label: copy.recentTab, count: (state.prefs?.recent || []).length },
+        ...(state.catalog?.categories || []).filter((c) => c.id !== 'all').map((c) => ({
+          id: c.id,
+          label: isEn ? (c.labelEn || c.label) : c.label,
+          count: c.count,
+        })),
+      ];
+      for (const cat of cats) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tab' + (state.category === cat.id ? ' active' : '');
+        btn.textContent = `${cat.label} (${cat.count})`;
+        btn.onclick = () => { state.category = cat.id; render(); };
+        tabsEl.appendChild(btn);
+      }
+
+      const favSet = new Set(state.prefs?.favorites || []);
+      const list = filterCommands();
+      document.getElementById('count-badge').textContent = String(list.length);
+      const listEl = document.getElementById('list');
+      listEl.innerHTML = '';
+
+      if (!list.length) {
+        listEl.innerHTML = `<div style="text-align:center;padding:32px;color:var(--muted)">${copy.empty}</div>`;
+        return;
+      }
+
+      for (const cmd of list) {
+        const isFav = favSet.has(cmd.name);
+        const card = document.createElement('div');
+        card.className = 'card' + (cmd.disabled ? ' disabled-item' : '');
+
+        const top = document.createElement('div');
+        top.className = 'card-top';
+
+        const left = document.createElement('div');
+        left.className = 'cmd-left';
+
+        const favBtn = document.createElement('button');
+        favBtn.type = 'button';
+        favBtn.className = 'fav-btn' + (isFav ? ' is-fav' : '');
+        favBtn.textContent = isFav ? '★' : '☆';
+        favBtn.onclick = async () => {
+          const res = await apiPost('/api/prefs', { toggleFavorite: cmd.name });
+          if (res.prefs) state.prefs = res.prefs;
+          render();
+        };
+        left.appendChild(favBtn);
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'cmd-name';
+        nameSpan.textContent = `/${cmd.name}`;
+        left.appendChild(nameSpan);
+
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'cmd-title';
+        titleSpan.textContent = isEn ? (cmd.titleEn || cmd.title || cmd.name) : (cmd.title || cmd.name);
+        left.appendChild(titleSpan);
+
+        if (cmd.hot) {
+          const h = document.createElement('span');
+          h.className = 'tag hot';
+          h.textContent = copy.hot;
+          left.appendChild(h);
+        }
+        const srcLabel = isEn ? (cmd.sourceLabelEn || cmd.sourceLabel) : cmd.sourceLabel;
+        const s = document.createElement('span');
+        s.className = 'tag';
+        s.textContent = cmd.disabled ? `${srcLabel} · ${copy.disabledSuffix}` : srcLabel;
+        left.appendChild(s);
+
+        const acts = document.createElement('div');
+        acts.className = 'actions';
+        if (cmd.surface === 'cli') {
+          const bCopy = document.createElement('button');
+          bCopy.className = 'act primary';
+          bCopy.textContent = copy.copyCli;
+          bCopy.onclick = () => handleInvoke(cmd, 'copy');
+          acts.appendChild(bCopy);
+        } else {
+          const bFill = document.createElement('button');
+          bFill.className = 'act';
+          bFill.textContent = copy.fill;
+          bFill.onclick = () => handleInvoke(cmd, 'fill');
+
+          const bRun = document.createElement('button');
+          bRun.className = 'act primary';
+          bRun.textContent = copy.run;
+          bRun.onclick = () => handleInvoke(cmd, 'run');
+
+          const bCopy = document.createElement('button');
+          bCopy.className = 'act';
+          bCopy.textContent = copy.copy;
+          bCopy.onclick = () => handleInvoke(cmd, 'copy');
+
+          acts.append(bFill, bRun, bCopy);
+        }
+
+        top.append(left, acts);
+        card.appendChild(top);
+
+        const sumTxt = isEn ? (cmd.summaryEn || cmd.summary || '') : (cmd.summary || '');
+        const sum = document.createElement('div');
+        sum.className = 'summary';
+        sum.textContent = sumTxt;
+        card.appendChild(sum);
+
+        const detTxt = isEn ? (cmd.detailEn || cmd.detail || '') : (cmd.detail || '');
+        if (detTxt && detTxt !== sumTxt) {
+          const det = document.createElement('div');
+          det.className = 'detail';
+          det.textContent = detTxt;
+          card.appendChild(det);
+        }
+        if (cmd.example) {
+          const ex = document.createElement('div');
+          ex.className = 'example';
+          ex.textContent = copy.examplePrefix + cmd.example;
+          card.appendChild(ex);
+        }
+        listEl.appendChild(card);
+      }
+    }
+
+    async function loadState(refresh = false) {
+      try {
+        const data = await apiPost(refresh ? '/api/refresh' : '/api/state', {});
+        state.catalog = data.catalog;
+        if (data.prefs) state.prefs = data.prefs;
+        render();
+      } catch (err) {
+        document.getElementById('status-text').textContent = 'Load failed: ' + (err?.message || err);
+      }
+    }
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      state.query = e.target.value || '';
+      render();
+    });
+    document.getElementById('extra-input').addEventListener('input', (e) => {
+      state.extraText = e.target.value || '';
+    });
+    document.getElementById('btn-lang').addEventListener('click', async () => {
+      const nextLang = state.prefs?.lang === 'en' ? 'zh-CN' : 'en';
+      const res = await apiPost('/api/prefs', { patch: { lang: nextLang } });
+      if (res.prefs) state.prefs = res.prefs;
+      render();
+    });
+    document.getElementById('btn-dock').addEventListener('click', async () => {
+      const order = ['auto', 'toolbar', 'edge'];
+      const nextDock = order[(order.indexOf(state.prefs?.dockMode || 'auto') + 1) % order.length];
+      const res = await apiPost('/api/prefs', { patch: { dockMode: nextDock } });
+      if (res.prefs) state.prefs = res.prefs;
+      render();
+    });
+    document.getElementById('btn-disabled').addEventListener('click', async () => {
+      const res = await apiPost('/api/prefs', { patch: { showDisabled: !state.prefs?.showDisabled } });
+      if (res.prefs) state.prefs = res.prefs;
+      render();
+    });
+    document.getElementById('btn-refresh').addEventListener('click', () => loadState(true));
+
+    loadState(false);
+  </script>
+</body>
+</html>

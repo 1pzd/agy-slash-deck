@@ -1,0 +1,15 @@
+{
+  "name": "agy-slash-deck",
+  "displayName": "SlashDeck",
+  "version": "1.0.0",
+  "description": "Instant border shortcut & searchable bilingual command deck for all your Antigravity /slash commands, plugins, skills, and CLI shortcuts.",
+  "logo": "assets/logo.svg",
+  "author": "1pzd",
+  "homepage": "https://github.com/1pzd/agy-slash-deck",
+  "repository": "https://github.com/1pzd/agy-slash-deck",
+  "suggestedPrompts": [
+    "Open SlashDeck in the side pane",
+    "Refresh my available /slash commands in SlashDeck",
+    "Show my favorite and most used Antigravity slash commands"
+  ]
+}
