@@ -2,6 +2,12 @@
 
 All notable changes to **SlashDeck (`agy-slash-deck`)** will be documented in this file.
 
+## [1.1.2] - 2026-12-05
+
+### Improved
+- Matched the border shortcut button's hover background and active press feedback directly to `Claude Studio` (`.ag-cs-toolbar-pin-btn`: neutral subtle `--secondary` / `--ag-cs-hover-wash` wash instead of orange tint).
+- Simplified all UI titles and floating hover tooltip labels across all 5 languages to `SlashDeck`.
+
 ## [1.1.1] - 2026-12-05
 
 ### Improved

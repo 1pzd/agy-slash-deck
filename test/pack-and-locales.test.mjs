@@ -22,6 +22,8 @@ test('ui-locales defines complete UI text and categories for all 5 languages', (
     const t = locales.UI_TEXT[lang];
     assert.ok(t, `Missing UI_TEXT for ${lang}`);
     assert.equal(typeof t.title, 'string');
+    assert.equal(t.title, 'SlashDeck');
+    assert.equal(t.btnTitle, 'SlashDeck');
     assert.equal(typeof t.statusCount, 'function');
     assert.ok(t.categories?.builtin);
     assert.ok(t.categories?.cli);
@@ -51,9 +53,10 @@ test('buildZipArchive produces a valid ZIP container with expected files', () =>
   assert.equal(zip.includes(Buffer.from('agy-slash-deck/plugin.json', 'utf8')), true);
 });
 
-test('injected-client implements hover highlight and floating tooltip cleanup', () => {
+test('injected-client implements neutral Claude-Studio-matched hover wash and floating tooltip cleanup', () => {
   const src = fs.readFileSync(path.join(REPO_ROOT, 'sidecars', 'deck', 'injected-client.js'), 'utf8');
   assert.ok(src.includes('ag-slash-deck-tooltip'));
+  assert.ok(src.includes('--ag-cs-hover-wash'));
   assert.ok(src.includes('attachButtonInteractions'));
   assert.ok(src.includes("addEventListener('mouseenter'"));
   assert.ok(src.includes("addEventListener('mouseleave'"));

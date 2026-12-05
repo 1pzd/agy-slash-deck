@@ -13,8 +13,8 @@
 
   const UI_TEXT = {
     'zh-CN': {
-      title: 'SlashDeck · 斜杠控制台',
-      btnTitle: 'SlashDeck 斜杠控制台 (Alt + /)',
+      title: 'SlashDeck',
+      btnTitle: 'SlashDeck',
       edgeLabel: '/ 命令',
       searchPlaceholder: '搜索 /命令、用途、插件名（如 plan / 压缩 / 账单）...',
       extraPlaceholder: '可选：附带参数或指令（调用时自动拼接）',
@@ -56,8 +56,8 @@
       },
     },
     'zh-TW': {
-      title: 'SlashDeck · 斜線控制台',
-      btnTitle: 'SlashDeck 斜線控制台 (Alt + /)',
+      title: 'SlashDeck',
+      btnTitle: 'SlashDeck',
       edgeLabel: '/ 指令',
       searchPlaceholder: '搜尋 /指令、用途、外掛名稱（如 plan / 壓縮）...',
       extraPlaceholder: '選填：附加參數或提示（呼叫時自動拼接）',
@@ -99,8 +99,8 @@
       },
     },
     en: {
-      title: 'SlashDeck Command Palette',
-      btnTitle: 'SlashDeck Command Palette (Alt + /)',
+      title: 'SlashDeck',
+      btnTitle: 'SlashDeck',
       edgeLabel: '/ Deck',
       searchPlaceholder: 'Search /command, description, or plugin (e.g. plan, compact)...',
       extraPlaceholder: 'Optional: arguments or prompt suffix...',
@@ -142,8 +142,8 @@
       },
     },
     ja: {
-      title: 'SlashDeck コマンドパレット',
-      btnTitle: 'SlashDeck コマンドパレット (Alt + /)',
+      title: 'SlashDeck',
+      btnTitle: 'SlashDeck',
       edgeLabel: '/ コマンド',
       searchPlaceholder: '/コマンド名・用途・プラグインを検索（例: plan, compact）...',
       extraPlaceholder: '任意: 引数やプロンプトの追記...',
@@ -185,8 +185,8 @@
       },
     },
     ko: {
-      title: 'SlashDeck 명령어 팔레트',
-      btnTitle: 'SlashDeck 명령어 팔레트 (Alt + /)',
+      title: 'SlashDeck',
+      btnTitle: 'SlashDeck',
       edgeLabel: '/ 명령어',
       searchPlaceholder: '/명령어, 설명, 플러그인 검색 (예: plan, compact)...',
       extraPlaceholder: '선택: 추가 인수 또는 프롬프트...',

@@ -42,6 +42,7 @@
   let toolbarBtnEl = null;
   let edgeBtnEl = null;
   let hoveredBtn = null;
+  let pressedBtn = null;
   let tooltipEl = null;
   let tooltipAnchorBtn = null;
   let hostEl = null;
@@ -414,10 +415,10 @@
       'top:-9999px',
       'left:-9999px',
       'z-index:2147483647',
-      'padding:5px 10px',
-      'border-radius:8px',
+      'padding:4px 8px',
+      'border-radius:6px',
       'font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif',
-      'font-size:12px',
+      'font-size:11.5px',
       'font-weight:500',
       'line-height:1.35',
       'white-space:nowrap',
@@ -437,7 +438,7 @@
     const theme = readHostTheme();
     const copy = t();
     tooltipAnchorBtn = btn;
-    tip.textContent = copy.btnTitle || 'SlashDeck (Alt + /)';
+    tip.textContent = copy.btnTitle || 'SlashDeck';
     tip.style.background = theme.isDark ? '#23242a' : '#ffffff';
     tip.style.color = theme.fg;
     tip.style.border = `1px solid ${theme.border}`;
@@ -473,9 +474,11 @@
   function applyBorderButtonStyle(btn, isEdge) {
     const theme = readHostTheme();
     const isHovered = hoveredBtn === btn;
-    const isActive = state.open || isHovered;
+    const isPressed = pressedBtn === btn;
+    const hoverWash = `var(--secondary, var(--ag-cs-hover-wash, ${theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(6, 6, 6, 0.07)'}))`;
     if (isEdge) {
-      const hoverBg = `color-mix(in srgb, ${theme.accent} ${state.open ? '18%' : '14%'}, ${theme.bg})`;
+      const edgeHoverBg = `color-mix(in srgb, var(--foreground, ${theme.fg}) 8%, ${theme.bg})`;
+      const edgeOpenBg = `color-mix(in srgb, ${theme.accent} 14%, ${theme.bg})`;
       btn.style.cssText = [
         'position:fixed',
         'top:54px',
@@ -484,9 +487,9 @@
         'height:30px',
         'padding:0 10px',
         'border-radius:999px',
-        `border:1px solid ${isActive ? theme.accent : theme.border}`,
-        `background:${isActive ? hoverBg : theme.bg}`,
-        `color:${isActive ? theme.accent : theme.fg}`,
+        `border:1px solid ${state.open ? theme.accent : theme.border}`,
+        `background:${state.open ? edgeOpenBg : isHovered ? edgeHoverBg : theme.bg}`,
+        `color:var(--foreground, ${theme.fg})`,
         'display:inline-flex',
         'align-items:center',
         'gap:5px',
@@ -494,35 +497,33 @@
         'font-weight:600',
         'font-family:system-ui,-apple-system,"Segoe UI",sans-serif',
         'cursor:pointer',
-        `box-shadow:${isHovered ? '0 6px 18px rgba(0,0,0,0.26)' : '0 4px 14px rgba(0,0,0,0.18)'}`,
-        `transform:${isHovered ? 'translateY(-1px)' : 'none'}`,
+        'box-shadow:0 4px 14px rgba(0,0,0,0.18)',
+        `transform:${isPressed ? 'scale(0.95)' : 'none'}`,
         '-webkit-app-region:no-drag',
         'app-region:no-drag',
-        'transition:background 120ms ease,color 120ms ease,transform 120ms ease,border-color 120ms ease,box-shadow 120ms ease',
+        'transition:background 120ms ease,color 120ms ease,transform 120ms ease,border-color 120ms ease',
       ].join(';');
     } else {
-      const openBg = theme.isDark ? 'rgba(217,119,87,0.22)' : 'rgba(217,119,87,0.16)';
-      const hoverBg = `color-mix(in srgb, ${theme.accent} 18%, transparent)`;
-      const hoverBorder = `color-mix(in srgb, ${theme.accent} 42%, transparent)`;
+      const activeBg = `color-mix(in srgb, var(--ag-cs-accent, var(--primary, ${theme.accent})) 14%, transparent)`;
+      const activeHoverBg = `color-mix(in srgb, var(--ag-cs-accent, var(--primary, ${theme.accent})) 20%, transparent)`;
       btn.style.cssText = [
-        'box-sizing:border-box',
         'width:28px',
         'height:28px',
         'padding:0',
         'margin-right:4px',
-        `border:1px solid ${state.open ? hoverBorder : isHovered ? hoverBorder : 'transparent'}`,
+        'border:0',
         'border-radius:8px',
-        `background:${state.open ? openBg : isHovered ? hoverBg : 'transparent'}`,
-        `color:${isActive ? theme.accent : theme.fg}`,
+        `background:${state.open ? (isHovered ? activeHoverBg : activeBg) : isHovered ? hoverWash : 'transparent'}`,
+        `color:var(--foreground, ${theme.fg})`,
         'display:inline-flex',
         'align-items:center',
         'justify-content:center',
         'flex-shrink:0',
         'cursor:pointer',
-        `transform:${isHovered && !state.open ? 'scale(1.06)' : 'none'}`,
+        `transform:${isPressed ? 'scale(0.95)' : 'none'}`,
         '-webkit-app-region:no-drag',
         'app-region:no-drag',
-        'transition:background 120ms ease,border-color 120ms ease,transform 120ms ease,color 120ms ease',
+        'transition:background 120ms ease,transform 120ms ease,color 120ms ease',
       ].join(';');
     }
   }
@@ -533,6 +534,16 @@
       hideTooltip();
       setOpen(!state.open);
     });
+    btn.addEventListener('mousedown', () => {
+      pressedBtn = btn;
+      applyBorderButtonStyle(btn, isEdge);
+    });
+    btn.addEventListener('mouseup', () => {
+      if (pressedBtn === btn) {
+        pressedBtn = null;
+        applyBorderButtonStyle(btn, isEdge);
+      }
+    });
     btn.addEventListener('mouseenter', () => {
       hoveredBtn = btn;
       applyBorderButtonStyle(btn, isEdge);
@@ -540,6 +551,7 @@
     });
     btn.addEventListener('mouseleave', () => {
       if (hoveredBtn === btn) hoveredBtn = null;
+      if (pressedBtn === btn) pressedBtn = null;
       applyBorderButtonStyle(btn, isEdge);
       if (tooltipAnchorBtn === btn) hideTooltip();
     });
@@ -550,6 +562,7 @@
     });
     btn.addEventListener('focusout', () => {
       if (hoveredBtn === btn) hoveredBtn = null;
+      if (pressedBtn === btn) pressedBtn = null;
       applyBorderButtonStyle(btn, isEdge);
       if (tooltipAnchorBtn === btn) hideTooltip();
     });
@@ -1192,6 +1205,7 @@
     window.removeEventListener('keydown', onGlobalKeyDown, true);
     window.removeEventListener('blur', hideTooltip);
     hoveredBtn = null;
+    pressedBtn = null;
     tooltipAnchorBtn = null;
     tooltipEl?.remove();
     toolbarBtnEl?.remove();
