@@ -2,13 +2,22 @@
 
 All notable changes to **SlashDeck (`agy-slash-deck`)** will be documented in this file.
 
+## [1.1.0] - 2026-12-05
+
+### Added
+- **5-language live UI & catalog**: `简体中文`, `繁體中文`, `English`, `日本語`, and `한국어` via shared `sidecars/deck/ui-locales.js` and an instant language selector.
+- **5-language README suite**: `README.md`, `README.zh-CN.md`, `README.zh-TW.md`, `README.ja.md`, and `README.ko.md`.
+- **Easy distribution & installers**:
+  - Zero-dependency cross-platform ZIP packager (`scripts/pack.mjs`, generating `agy-slash-deck-vX.Y.Z.zip`, `agy-slash-deck-plugin.zip`, and `SHA256SUMS.txt`).
+  - One-line PowerShell installer (`scripts/install.ps1`) and Bash installer (`scripts/install.sh`).
+  - GitHub Actions CI (`ci.yml`) and automated Tag Release workflow (`release.yml`).
+  - `CONTRIBUTING.md` and GitHub Issue templates.
+
+### Fixed
+- Redesigned `assets/banner.svg` with clean grid separation and right-aligned card descriptions (verified zero text overlap).
+
 ## [1.0.0] - 2026-12-05
 
 ### Added
-- Initial public release of **SlashDeck (`agy-slash-deck`)**.
-- Border shortcut button (`auto` / `toolbar` / `edge` dock modes) and `Alt + /` global toggle with Shadow DOM style isolation.
-- Live command discovery across built-in commands, built-in skills, installed plugins, global workflows, workspace `.agents/`, and `agy` CLI commands.
-- Full Chinese & English bilingual descriptions (`中文` / `EN` instant toggle), live search, category tabs, favorites (`★`), and recent command history persisted in `PLUGIN_DATA/prefs.json`.
-- One-click Lexical composer insertion (with native slash menu chip auto-selection) and immediate execution.
-- Native Antigravity Aux Pane UI sidecar (`SIDECAR_UI_ENTRYPOINT_AUX_PANE`) sharing real-time state with the window overlay.
-- Built-in zero-dependency RFC6455 WebSocket CDP client and automated `node:test` test suite.
+- Initial public release of **SlashDeck (`agy-slash-deck`)** under the Apache-2.0 License.
+- Border shortcut button (`auto` / `toolbar` / `edge` dock modes), `Alt + /` toggle, live command scanner, favorites (`★`), recent history, and one-click Lexical composer insertion & execution.

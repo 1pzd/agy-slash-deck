@@ -14,6 +14,7 @@ import { createPrefsStore } from './prefs-store.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HTML_PATH = path.join(__dirname, 'index.html');
+const LOCALES_PATH = path.join(__dirname, 'ui-locales.js');
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store, no-cache, must-revalidate', 'Referrer-Policy': 'no-referrer' };
 
 let cachedCatalog = null;
@@ -122,6 +123,12 @@ async function startDeckSidecar() {
   app.page('/', () => new Response(fs.readFileSync(HTML_PATH, 'utf8'), {
     status: 200,
     contentType: 'text/html; charset=utf-8',
+    headers: NO_STORE_HEADERS,
+  }));
+
+  app.page('/ui-locales.js', () => new Response(fs.readFileSync(LOCALES_PATH, 'utf8'), {
+    status: 200,
+    contentType: 'application/javascript; charset=utf-8',
     headers: NO_STORE_HEADERS,
   }));
 

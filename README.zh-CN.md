@@ -1,56 +1,88 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="SlashDeck Banner" width="840" />
+<img src="assets/banner.svg" alt="SlashDeck Banner" width="880" />
 
 # SlashDeck (`agy-slash-deck`)
 
-**为 Google Antigravity 打造的边框一键斜杠控制台 · 实时全量命令扫描 · 中英双语详解 · 搜索与一键调用**
+**Google Antigravity 边框一键斜杠控制台 · 实时全量命令扫描 · 5 国语言界面 · 收藏置顶与一键调用**
 
 <p>
-  <img src="https://img.shields.io/badge/Antigravity-2.33%2B%20%7C%202.36.x-18181b?style=flat-square" alt="Antigravity" />
+  <a href="https://github.com/1pzd/agy-slash-deck/stargazers"><img src="https://img.shields.io/github/stars/1pzd/agy-slash-deck?style=flat-square&color=d97757" alt="GitHub Stars" /></a>
+  <a href="https://github.com/1pzd/agy-slash-deck/releases"><img src="https://img.shields.io/github/v/release/1pzd/agy-slash-deck?style=flat-square&color=3b82f6" alt="Latest Release" /></a>
   <img src="https://img.shields.io/badge/Dependencies-Zero-2f855a?style=flat-square" alt="Zero Dependencies" />
-  <img src="https://img.shields.io/badge/Node-%3E%3D20-3b82f6?style=flat-square" alt="Node >= 20" />
-  <img src="https://img.shields.io/badge/i18n-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20EN-d97757?style=flat-square" alt="Bilingual" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-d97757?style=flat-square" alt="Apache-2.0 License" /></a>
+  <img src="https://img.shields.io/badge/Node-%3E%3D20-18181b?style=flat-square" alt="Node >= 20" />
+  <img src="https://img.shields.io/badge/i18n-5%20%E5%9B%BD%E8%AF%AD%E8%A8%80-d97757?style=flat-square" alt="5 Languages" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-18181b?style=flat-square" alt="Apache-2.0 License" /></a>
 </p>
 
 <p>
-  <a href="README.md">English</a> · <b>简体中文</b>
+  <a href="README.md">English</a> ·
+  <b>简体中文</b> ·
+  <a href="README.zh-TW.md">繁體中文</a> ·
+  <a href="README.ja.md">日本語</a> ·
+  <a href="README.ko.md">한국어</a>
 </p>
+
+[核心特性](#核心特性) · [便捷安装](#便捷安装) · [快捷键](#快捷键说明) · [开发与打包](#开发与打包) · [参与贡献](CONTRIBUTING.md)
 
 </div>
 
 ---
 
-## 简介
+## 为什么做 SlashDeck？
 
-**SlashDeck**（`agy-slash-deck`）在 Antigravity 窗口边框空闲位置添加一个精巧的 **`/` 按键**（同时注册为原生右侧辅助栏插件）。只需轻轻一点或按下 `Alt + /`，即可瞬间展开你当前环境中**所有可用的 `/` 命令图鉴**，提供详尽中文解释、即时搜索、收藏置顶、最近使用记录，以及一键填入/立即调用。
+在 Antigravity 对话框里只输入 `/` 时，往往只能看到密密麻麻的英文命令名，既缺乏完整中文说明和示例，也不方便集中检索插件与项目自定义技能。**SlashDeck** 在你的窗口边框空闲处加了一枚极简 **`/` 按键**（并同步支持右侧辅助栏面板）：
 
-- **零第三方依赖**：纯 Node.js ESM（`>= 20`），内置 RFC6455 WebSocket 实现，稳定兼容桌面端 Electron 与独立 Node 环境。
-- **零侵入设计**：不修改任何 Antigravity 安装目录文件，不篡改 `~/.gemini/config/config.json`；关闭插件或退出宿主时自动干净卸载所有注入节点。
+- **按一下（或按 `Alt + /`）** 瞬间展开当前环境中所有可用的 `/` 命令图鉴。
+- **实时全量扫描** —— 原生内置命令、内置技能、全部已启用插件技能、工作区 `.agents/` 技能与工作流、`agy` CLI 常用命令一网打尽。
+- **收藏置顶、最近使用与一键调用** —— 点击即填入当前 Lexical 输入框（自动点选原生斜杠标签），或配合可选参数立即发送执行。
+- **5 国语言无缝切换** —— 界面与核心词库支持 `简体中文`、`繁體中文`、`English`、`日本語`、`한국어`。
+
+---
 
 ## 核心特性
 
-- **边框快捷按键 + `Alt + /` 快捷键**
-  - 支持在顶部面板切换 3 种停靠策略：`自动`（有对话顶栏时嵌入工具栏空闲位，无顶栏时悬浮右侧边缘）、`顶栏`、`右侧边`。
-  - 采用 Shadow DOM 完全隔离样式，自动跟随宿主深浅色与第三方调色盘（如 `Claude Studio` 暖灰 / 黑曜石主题）。
-- **实时扫描你当前拥有的全部 `/` 命令**
-  - 自动汇总原生内置核心命令（`/plan`、`/grill-me`、`/compact`、`/btw`、`/boost`、`/goal`、`/swarm`、`/browser`、`/learn` 等）。
-  - 动态扫描内置技能、`~/.gemini/config/plugins/*/skills/` 已安装插件技能、全局自定义工作流、项目 `.agents/` 技能以及 `agy` CLI 常用命令。
-  - 自动过滤 `disable-slash-command: true` 内部辅助技能，自动去重多插件同名技能，并只读同步插件启停状态。
-- **中英双语一键切换（`中文` / `EN`）**
-  - 为常用内置命令及主流插件技能提供精炼中文标题、场景详述与示例；对于未来新安装的插件，自动解析 `SKILL.md` 的 frontmatter 并立即展示。
-- **收藏置顶、最近使用与一键调用**
-  - 支持点击 `★` 收藏高频命令并自动置顶，自动记录最近使用（持久化保存至 `PLUGIN_DATA/prefs.json`）。
-  - **填入输入框**：写入当前 Lexical 编辑器并自动点选原生斜杠菜单转为正式命令标签（若无菜单匹配则保留 `/命令 ` 并聚焦光标等你补全）。
-  - **▶ 立即调用**：填入命令（及顶部可选附带参数）后自动点击发送执行。
-  - **复制 / 复制 CLI**：一键复制完整命令到剪贴板。
-- **原生 Aux Pane 双入口协同**
-  - 可在右上角 `⋮ → 插件 → SlashDeck` 打开右侧固定面板，所有收藏与偏好改动与主窗口浮层实时双向同步。
+| 功能模块 | 详细说明 |
+| :--- | :--- |
+| **边框按键 + `Alt + /`** | 支持 3 种停靠策略（`自动` / `顶栏` / `右侧边`），自动适配宿主明暗主题与 `Claude Studio` 配色。 |
+| **实时命令扫描引擎** | 自动扫描原生核心、内置技能、`~/.gemini/config/plugins/*/skills/`、全局工作流、项目 `.agents/` 与 `agy` CLI。 |
+| **智能去重与过滤** | 自动跳过 `disable-slash-command: true` 内部辅助技能，合并多插件同名技能，只读同步插件启停状态。 |
+| **填入输入框 & ▶ 立即调用** | 自动将 `/命令` 写入 Lexical 编辑器并尝试选中原生菜单标签；支持顶部预设附带参数，一键直接发送。 |
+| **收藏夹 & 最近记录** | 点亮 `★` 收藏高频命令自动置顶，最近调用记录持久化保存至 `PLUGIN_DATA/prefs.json`。 |
+| **双入口无缝协同** | 既可在主窗口边框一键弹出浮层，也可从 `⋮ → 插件 → SlashDeck` 固定到右侧辅助栏，状态实时互通。 |
+| **零依赖 & 零侵入** | 纯 Node.js ESM（`>= 20`），内置 RFC6455 WebSocket 通信；不改宿主原文件、不改 `config.json`。 |
 
-## 安装方法
+---
 
-### 方式一：本地克隆后运行一键安装脚本（推荐）
+## 便捷安装
+
+### 方式一：直接发给 Antigravity AI 一句话安装（最省心）
+
+直接在 Antigravity 对话框里发送以下指令即可：
+
+> **帮我安装这个 Antigravity 插件：`https://github.com/1pzd/agy-slash-deck`**
+
+### 方式二：一行命令行在线安装（无需先 git clone）
+
+**Windows (PowerShell)：**
+```powershell
+irm https://raw.githubusercontent.com/1pzd/agy-slash-deck/main/scripts/install.ps1 | iex
+```
+
+**macOS / Linux：**
+```bash
+curl -fsSL https://raw.githubusercontent.com/1pzd/agy-slash-deck/main/scripts/install.sh | bash
+```
+
+### 方式三：下载 Release ZIP 打包直装
+
+1. 前往 [**GitHub Releases**](https://github.com/1pzd/agy-slash-deck/releases/latest) 下载打包好的 **`agy-slash-deck-plugin.zip`**。
+2. 解压到你的 Antigravity 插件目录，确保目录结构包含：
+   - Windows：`%USERPROFILE%\.gemini\config\plugins\agy-slash-deck\plugin.json`
+   - macOS / Linux：`~/.gemini/config/plugins/agy-slash-deck/plugin.json`
+3. 在 Antigravity **Customizations → Plugins** 中确认开启 **SlashDeck** 即可生效。
+
+### 方式四：Git 克隆 + 本地安装脚本
 
 ```bash
 git clone https://github.com/1pzd/agy-slash-deck.git
@@ -58,38 +90,43 @@ cd agy-slash-deck
 node scripts/install.mjs
 ```
 
-脚本会自动将插件安装至 `~/.gemini/config/plugins/agy-slash-deck`（若检测到早期预览版 `slash-commands` 也会顺带清理）。
+> **关于边框快捷按键**：浮动按键通过 Antigravity 启动参数 `--remote-debugging-port=0` 自动挂载（若你已安装 `Claude Studio` 或 `Usage Monitor` 通常已默认开启）；即使未开调试端口，原生右侧栏（`⋮ → 插件 → SlashDeck`）仍可完整使用。
 
-### 方式二：直接克隆到 Antigravity 插件目录
-
-```powershell
-# Windows (PowerShell)
-git clone https://github.com/1pzd/agy-slash-deck.git "$env:USERPROFILE\.gemini\config\plugins\agy-slash-deck"
-```
-
-```bash
-# macOS / Linux
-git clone https://github.com/1pzd/agy-slash-deck.git "$HOME/.gemini/config/plugins/agy-slash-deck"
-```
-
-> **关于边框按键**：边框快捷浮层需要 Antigravity 以 `--remote-debugging-port=0` 启动（如已安装 `Claude Studio` 或 `Usage Monitor` 通常已默认开启）；即使未开启调试端口，原生右侧栏（`⋮ → 插件 → SlashDeck`）仍可正常浏览与复制命令。
+---
 
 ## 快捷键说明
 
 | 快捷键 | 功能 |
 | :--- | :--- |
-| `Alt + /` | 展开 / 收起 SlashDeck 命令浮层 |
+| `Alt + /` | 展开 / 收起 SlashDeck 命令控制台 |
 | `↑` / `↓` | 上下切换高亮命令 |
 | `Enter` | 填入或立即调用当前高亮命令 |
-| `Esc` | 关闭命令浮层 |
+| `Esc` | 关闭控制台浮层 |
 
-## 开发与测试
+---
+
+## 开发与打包
 
 ```bash
+# 语法检查与本地命令目录扫描自检
 npm run check
+
+# 运行自动化单元测试
 npm test
+
+# 一键打包 Release ZIP 与 SHA256SUMS.txt 至 dist/
+npm run pack:zip
+
+# 安装或原地热覆盖到本机 Antigravity 插件目录
+npm run install:local
 ```
+
+---
+
+## 支持本项目
+
+如果 **SlashDeck** 让你的 Antigravity 日常开发效率翻倍，欢迎点击右上角给项目点一颗 **Star ⭐** 支持一下！
 
 ## 开源协议
 
-[Apache-2.0](LICENSE)
+基于 [Apache-2.0](LICENSE) 协议开源。

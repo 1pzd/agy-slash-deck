@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const VALID_LANGS = new Set(['zh-CN', 'en']);
+const VALID_LANGS = new Set(['zh-CN', 'zh-TW', 'en', 'ja', 'ko']);
 const VALID_DOCK_MODES = new Set(['auto', 'toolbar', 'edge']);
 const MAX_FAVORITES = 60;
 const MAX_RECENT = 15;

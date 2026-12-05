@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>SlashDeck</title>
   <script src="/preload.js"></script>
+  <script src="/ui-locales.js"></script>
   <style>
     :root {
       color-scheme: light dark;
@@ -14,6 +15,7 @@
       --card: var(--card, rgba(255, 255, 255, 0.045));
       --card-hover: rgba(255, 255, 255, 0.085);
       --border: var(--border, rgba(255, 255, 255, 0.12));
+      --select-bg: #23242a;
       --accent: var(--primary, #d97757);
     }
     @media (prefers-color-scheme: light) {
@@ -24,6 +26,7 @@
         --card: var(--card, #ffffff);
         --card-hover: #f3f4f6;
         --border: var(--border, rgba(15, 23, 42, 0.12));
+        --select-bg: #ffffff;
       }
     }
     * { box-sizing: border-box; }
@@ -42,11 +45,12 @@
       background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-weight: 600;
     }
     .toolbar-btns { display: flex; gap: 5px; flex-wrap: wrap; }
-    .btn-sm {
+    .btn-sm, .lang-select {
       height: 25px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--border);
-      background: var(--card); color: var(--fg); font-size: 11px; cursor: pointer;
+      background: var(--card); color: var(--fg); font-size: 11px; cursor: pointer; outline: none;
     }
-    .btn-sm:hover { background: var(--card-hover); }
+    .lang-select { background: var(--select-bg); padding: 0 6px; }
+    .btn-sm:hover, .lang-select:hover { background: var(--card-hover); }
     .btn-sm.active { border-color: var(--accent); color: var(--accent); }
     .inputs { display: flex; flex-direction: column; gap: 6px; }
     .input {
@@ -124,7 +128,7 @@
         </div>
         <div class="toolbar-btns">
           <button class="btn-sm" id="btn-dock" type="button"></button>
-          <button class="btn-sm" id="btn-lang" type="button"></button>
+          <select class="lang-select" id="btn-lang" aria-label="Language"></select>
           <button class="btn-sm" id="btn-disabled" type="button"></button>
           <button class="btn-sm" id="btn-refresh" type="button"></button>
         </div>
@@ -138,60 +142,16 @@
     <div class="list" id="list"></div>
     <div class="footer">
       <span id="status-text">...</span>
-      <span id="footer-tip"></span>
+      <span id="footer-tip">Alt + /</span>
     </div>
   </div>
   <div class="toast" id="toast"></div>
 
   <script>
-    const I18N = {
-      'zh-CN': {
-        title: 'SlashDeck · 斜杠控制台',
-        searchPlaceholder: '搜索 /命令、中文用途、关键词或插件名...',
-        extraPlaceholder: '可选：附带参数/正文（点击调用时自动拼接）',
-        favTab: '★ 收藏',
-        recentTab: '🕒 最近',
-        showDisabled: '含已禁用',
-        refresh: '↻ 刷新',
-        dockAuto: '停靠: 自动',
-        dockToolbar: '停靠: 顶栏',
-        dockEdge: '停靠: 右侧边',
-        langLabel: 'EN',
-        hot: '常用',
-        disabledSuffix: '已禁用',
-        fill: '填入',
-        run: '▶ 调用',
-        copy: '复制',
-        copyCli: '复制 CLI',
-        examplePrefix: '示例：',
-        empty: '没有匹配的命令',
-        statusReady: (n) => `当前可用 ${n} 个命令`,
-        tip: '主窗口按 Alt + / 或点击边框按键也可随时弹出',
-      },
-      en: {
-        title: 'SlashDeck',
-        searchPlaceholder: 'Search /command, description, or plugin...',
-        extraPlaceholder: 'Optional: arguments or prompt suffix...',
-        favTab: '★ Favorites',
-        recentTab: '🕒 Recent',
-        showDisabled: 'Disabled',
-        refresh: '↻ Refresh',
-        dockAuto: 'Dock: Auto',
-        dockToolbar: 'Dock: Toolbar',
-        dockEdge: 'Dock: Edge',
-        langLabel: '中文',
-        hot: 'Popular',
-        disabledSuffix: 'Disabled',
-        fill: 'Insert',
-        run: '▶ Run',
-        copy: 'Copy',
-        copyCli: 'Copy CLI',
-        examplePrefix: 'Example: ',
-        empty: 'No matching commands found',
-        statusReady: (n) => `${n} commands available`,
-        tip: 'Press Alt + / or click the border button anytime',
-      },
-    };
+    const LOCALES = window.__agSlashDeckLocales || {};
+    const UI_TEXT = LOCALES.UI_TEXT || {};
+    const LANG_OPTIONS = LOCALES.LANG_OPTIONS || [];
+    const COMMAND_EXTRA_I18N = LOCALES.COMMAND_EXTRA_I18N || {};
 
     const state = {
       catalog: null,
@@ -201,7 +161,23 @@
       extraText: '',
     };
 
-    const t = () => I18N[state.prefs?.lang === 'en' ? 'en' : 'zh-CN'];
+    const curLang = () => (UI_TEXT[state.prefs?.lang] ? state.prefs.lang : 'zh-CN');
+    const t = () => UI_TEXT[curLang()] || UI_TEXT['zh-CN'] || {};
+
+    function resolveCommandTexts(cmd, lang) {
+      const extra = COMMAND_EXTRA_I18N[cmd.name]?.[lang];
+      if (extra) {
+        return {
+          title: extra.title || cmd.titleEn || cmd.title || cmd.name,
+          summary: extra.summary || cmd.summaryEn || cmd.summary || '',
+          detail: lang === 'zh-TW' ? (cmd.detail || '') : (cmd.detailEn || ''),
+        };
+      }
+      if (lang === 'zh-CN' || lang === 'zh-TW') {
+        return { title: cmd.title || cmd.titleEn || cmd.name, summary: cmd.summary || cmd.summaryEn || '', detail: cmd.detail || '' };
+      }
+      return { title: cmd.titleEn || cmd.title || cmd.name, summary: cmd.summaryEn || cmd.summary || '', detail: cmd.detailEn || '' };
+    }
 
     async function apiPost(url, payload = {}) {
       const body = JSON.stringify(payload);
@@ -222,35 +198,27 @@
     }
 
     async function copyText(text) {
-      try {
-        await navigator.clipboard.writeText(text);
-        return true;
-      } catch {
-        return false;
-      }
+      try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
     }
 
     async function handleInvoke(cmd, mode) {
+      const copy = t();
       const extra = state.extraText.trim();
       const fullCmd = extra ? `/${cmd.name} ${extra}` : `/${cmd.name}`;
       if (mode === 'copy' || cmd.surface === 'cli') {
         await copyText(fullCmd);
-        showToast((state.prefs.lang === 'en' ? 'Copied ' : '已复制 ') + fullCmd);
+        showToast(copy.toastCopied(fullCmd));
         return;
       }
       try {
         const res = await apiPost('/api/invoke', { cmd, mode, extraText: extra });
         if (res.prefs) state.prefs = res.prefs;
         render();
-        if (res.ok) {
-          showToast(mode === 'run' ? `/${cmd.name}` : (state.prefs.lang === 'en' ? `Inserted /${cmd.name}` : `已填入 /${cmd.name}`));
-        } else {
-          await copyText(fullCmd);
-          showToast((state.prefs.lang === 'en' ? 'No active composer; copied ' : '未找到活跃输入框，已复制 ') + fullCmd);
-        }
+        if (res.ok) showToast(mode === 'run' ? copy.toastRan(cmd.name) : copy.toastFilled(cmd.name));
+        else { await copyText(fullCmd); showToast(copy.toastNoComposer(fullCmd)); }
       } catch {
         await copyText(fullCmd);
-        showToast((state.prefs.lang === 'en' ? 'Copied ' : '已复制 ') + fullCmd);
+        showToast(copy.toastCopied(fullCmd));
       }
     }
 
@@ -267,49 +235,48 @@
         else if (state.category === 'recent' && !recentIdx.has(cmd.name)) return false;
         else if (!['all', 'favorites', 'recent'].includes(state.category) && cmd.category !== state.category) return false;
         if (!q) return true;
-        const hay = ['/' + cmd.name, cmd.name, cmd.title, cmd.titleEn, cmd.summary, cmd.summaryEn, cmd.detail, cmd.detailEn, cmd.sourceLabel, ...(cmd.keywords || [])]
+        const extraAll = Object.values(COMMAND_EXTRA_I18N[cmd.name] || {}).flatMap((x) => [x.title, x.summary]);
+        const hay = ['/' + cmd.name, cmd.name, cmd.title, cmd.titleEn, cmd.summary, cmd.summaryEn, cmd.detail, cmd.detailEn, cmd.sourceLabel, ...extraAll, ...(cmd.keywords || [])]
           .join(' ').toLowerCase();
         return q.split(/\s+/).every((p) => hay.includes(p));
       });
 
-      if (state.category === 'recent') {
-        return [...filtered].sort((a, b) => (recentIdx.get(a.name) ?? 999) - (recentIdx.get(b.name) ?? 999));
-      }
-      if (state.category === 'all' && !q) {
-        return [...filtered].sort((a, b) => (favSet.has(a.name) ? 0 : 1) - (favSet.has(b.name) ? 0 : 1));
-      }
+      if (state.category === 'recent') return [...filtered].sort((a, b) => (recentIdx.get(a.name) ?? 999) - (recentIdx.get(b.name) ?? 999));
+      if (state.category === 'all' && !q) return [...filtered].sort((a, b) => (favSet.has(a.name) ? 0 : 1) - (favSet.has(b.name) ? 0 : 1));
       return filtered;
     }
 
     function render() {
+      const lang = curLang();
       const copy = t();
-      const isEn = state.prefs?.lang === 'en';
+      const catMap = copy.categories || {};
+      const useEnSource = lang !== 'zh-CN' && lang !== 'zh-TW';
+
       document.getElementById('ui-title').textContent = copy.title;
       document.getElementById('search-input').placeholder = copy.searchPlaceholder;
       document.getElementById('extra-input').placeholder = copy.extraPlaceholder;
-      document.getElementById('btn-lang').textContent = copy.langLabel;
+      document.getElementById('btn-lang').value = lang;
       document.getElementById('btn-disabled').textContent = copy.showDisabled;
       document.getElementById('btn-disabled').classList.toggle('active', Boolean(state.prefs?.showDisabled));
       document.getElementById('btn-refresh').textContent = copy.refresh;
-      document.getElementById('footer-tip').textContent = copy.tip;
 
       const dm = state.prefs?.dockMode || 'auto';
       document.getElementById('btn-dock').textContent =
         dm === 'toolbar' ? copy.dockToolbar : dm === 'edge' ? copy.dockEdge : copy.dockAuto;
 
       if (state.catalog?.stats) {
-        document.getElementById('status-text').textContent = copy.statusReady(state.catalog.stats.enabled);
+        document.getElementById('status-text').textContent = copy.statusCount(state.catalog.stats.enabled);
       }
 
       const tabsEl = document.getElementById('tabs');
       tabsEl.innerHTML = '';
       const cats = [
-        { id: 'all', label: isEn ? 'All' : '全部', count: state.catalog?.stats?.enabled || 0 },
+        { id: 'all', label: copy.allTab || catMap.all || 'All', count: state.catalog?.stats?.enabled || 0 },
         { id: 'favorites', label: copy.favTab, count: (state.prefs?.favorites || []).length },
         { id: 'recent', label: copy.recentTab, count: (state.prefs?.recent || []).length },
         ...(state.catalog?.categories || []).filter((c) => c.id !== 'all').map((c) => ({
           id: c.id,
-          label: isEn ? (c.labelEn || c.label) : c.label,
+          label: catMap[c.id] || c.labelEn || c.label,
           count: c.count,
         })),
       ];
@@ -334,6 +301,7 @@
       }
 
       for (const cmd of list) {
+        const localized = resolveCommandTexts(cmd, lang);
         const isFav = favSet.has(cmd.name);
         const card = document.createElement('div');
         card.className = 'card' + (cmd.disabled ? ' disabled-item' : '');
@@ -362,16 +330,16 @@
 
         const titleSpan = document.createElement('span');
         titleSpan.className = 'cmd-title';
-        titleSpan.textContent = isEn ? (cmd.titleEn || cmd.title || cmd.name) : (cmd.title || cmd.name);
+        titleSpan.textContent = localized.title;
         left.appendChild(titleSpan);
 
         if (cmd.hot) {
           const h = document.createElement('span');
           h.className = 'tag hot';
-          h.textContent = copy.hot;
+          h.textContent = copy.hotTag;
           left.appendChild(h);
         }
-        const srcLabel = isEn ? (cmd.sourceLabelEn || cmd.sourceLabel) : cmd.sourceLabel;
+        const srcLabel = useEnSource ? (cmd.sourceLabelEn || cmd.sourceLabel) : cmd.sourceLabel;
         const s = document.createElement('span');
         s.className = 'tag';
         s.textContent = cmd.disabled ? `${srcLabel} · ${copy.disabledSuffix}` : srcLabel;
@@ -382,23 +350,23 @@
         if (cmd.surface === 'cli') {
           const bCopy = document.createElement('button');
           bCopy.className = 'act primary';
-          bCopy.textContent = copy.copyCli;
+          bCopy.textContent = copy.copyCliBtn;
           bCopy.onclick = () => handleInvoke(cmd, 'copy');
           acts.appendChild(bCopy);
         } else {
           const bFill = document.createElement('button');
           bFill.className = 'act';
-          bFill.textContent = copy.fill;
+          bFill.textContent = copy.fillBtn;
           bFill.onclick = () => handleInvoke(cmd, 'fill');
 
           const bRun = document.createElement('button');
           bRun.className = 'act primary';
-          bRun.textContent = copy.run;
+          bRun.textContent = copy.runBtn;
           bRun.onclick = () => handleInvoke(cmd, 'run');
 
           const bCopy = document.createElement('button');
           bCopy.className = 'act';
-          bCopy.textContent = copy.copy;
+          bCopy.textContent = copy.copyBtn;
           bCopy.onclick = () => handleInvoke(cmd, 'copy');
 
           acts.append(bFill, bRun, bCopy);
@@ -407,17 +375,15 @@
         top.append(left, acts);
         card.appendChild(top);
 
-        const sumTxt = isEn ? (cmd.summaryEn || cmd.summary || '') : (cmd.summary || '');
         const sum = document.createElement('div');
         sum.className = 'summary';
-        sum.textContent = sumTxt;
+        sum.textContent = localized.summary;
         card.appendChild(sum);
 
-        const detTxt = isEn ? (cmd.detailEn || cmd.detail || '') : (cmd.detail || '');
-        if (detTxt && detTxt !== sumTxt) {
+        if (localized.detail && localized.detail !== localized.summary) {
           const det = document.createElement('div');
           det.className = 'detail';
-          det.textContent = detTxt;
+          det.textContent = localized.detail;
           card.appendChild(det);
         }
         if (cmd.example) {
@@ -428,6 +394,14 @@
         }
         listEl.appendChild(card);
       }
+    }
+
+    const langSelect = document.getElementById('btn-lang');
+    for (const opt of LANG_OPTIONS) {
+      const o = document.createElement('option');
+      o.value = opt.id;
+      o.textContent = opt.label;
+      langSelect.appendChild(o);
     }
 
     async function loadState(refresh = false) {
@@ -441,16 +415,10 @@
       }
     }
 
-    document.getElementById('search-input').addEventListener('input', (e) => {
-      state.query = e.target.value || '';
-      render();
-    });
-    document.getElementById('extra-input').addEventListener('input', (e) => {
-      state.extraText = e.target.value || '';
-    });
-    document.getElementById('btn-lang').addEventListener('click', async () => {
-      const nextLang = state.prefs?.lang === 'en' ? 'zh-CN' : 'en';
-      const res = await apiPost('/api/prefs', { patch: { lang: nextLang } });
+    document.getElementById('search-input').addEventListener('input', (e) => { state.query = e.target.value || ''; render(); });
+    document.getElementById('extra-input').addEventListener('input', (e) => { state.extraText = e.target.value || ''; });
+    langSelect.addEventListener('change', async (e) => {
+      const res = await apiPost('/api/prefs', { patch: { lang: e.target.value } });
       if (res.prefs) state.prefs = res.prefs;
       render();
     });

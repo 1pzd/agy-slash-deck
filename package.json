@@ -1,13 +1,14 @@
 {
   "name": "agy-slash-deck",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "SlashDeck (agy-slash-deck): Instant border command deck with bilingual Chinese/English docs, search, favorites, and one-click execution for Google Antigravity.",
+  "description": "SlashDeck (agy-slash-deck): Instant border command deck with 5-language docs, search, favorites, and one-click execution for Google Antigravity.",
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "check": "node --check sidecars/deck/main.mjs && node --check sidecars/deck/command-catalog.mjs && node --check sidecars/deck/prefs-store.mjs && node --check sidecars/deck/cdp-overlay.mjs && node --check sidecars/deck/injected-client.js && node sidecars/deck/main.mjs --check",
-    "install:local": "node scripts/install.mjs"
+    "check": "node --check sidecars/deck/main.mjs && node --check sidecars/deck/command-catalog.mjs && node --check sidecars/deck/prefs-store.mjs && node --check sidecars/deck/cdp-overlay.mjs && node --check sidecars/deck/ui-locales.js && node --check sidecars/deck/injected-client.js && node sidecars/deck/main.mjs --check",
+    "install:local": "node scripts/install.mjs",
+    "pack:zip": "node scripts/pack.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

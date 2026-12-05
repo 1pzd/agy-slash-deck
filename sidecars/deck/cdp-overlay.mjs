@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const LOCALES_SCRIPT_PATH = path.join(__dirname, 'ui-locales.js');
 const CLIENT_SCRIPT_PATH = path.join(__dirname, 'injected-client.js');
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
@@ -404,7 +405,9 @@ export function createCdpOverlayManager({ getCatalog, getPrefs, onBridgeMessage 
   let stopped = false;
 
   function readClientBundle() {
-    const code = fs.readFileSync(CLIENT_SCRIPT_PATH, 'utf8');
+    const localesCode = fs.readFileSync(LOCALES_SCRIPT_PATH, 'utf8');
+    const clientCode = fs.readFileSync(CLIENT_SCRIPT_PATH, 'utf8');
+    const code = `${localesCode}\n${clientCode}`;
     const hash = crypto.createHash('sha1').update(code).digest('hex').slice(0, 12);
     return { code, hash };
   }

@@ -3,7 +3,7 @@
  *
  * 特性：
  * - 支持自动嵌入对话顶栏空闲位置或右侧边缘悬浮停靠（`auto` / `toolbar` / `edge`）
- * - 支持中文 / English 双语切换、收藏夹（★）、最近使用（Recent）、分类筛选与即时搜索
+ * - 支持 5 国语言切换（简体中文 / 繁體中文 / English / 日本語 / 한국어）、收藏夹（★）、最近使用、搜索
  * - 一键填入 Antigravity Lexical 输入框（自动点选原生 Slash Chip）或立即发送调用
  */
 (() => {
@@ -11,83 +11,22 @@
   const CLEANUP_KEY = '__agSlashDeckCleanup';
   const BRIDGE_NAME = '__agSlashDeckBridge';
 
-  // 自动清理自身旧实例及早期预览版残留
   for (const fnName of [CLEANUP_KEY, '__agSlashPaletteCleanup']) {
     if (typeof window[fnName] === 'function') {
       try { window[fnName](); } catch {}
     }
   }
 
-  const I18N = {
-    'zh-CN': {
-      title: 'SlashDeck · 斜杠控制台',
-      btnTitle: 'SlashDeck 斜杠控制台 (Alt + /)',
-      edgeLabel: '/ 命令',
-      searchPlaceholder: '搜索 /命令、中文用途、插件名（如 plan / 压缩 / 账单）...',
-      extraPlaceholder: '可选：附带参数或指令（调用时自动拼接）',
-      favTab: '★ 收藏',
-      recentTab: '🕒 最近',
-      showDisabled: '含已禁用',
-      refresh: '↻ 刷新',
-      dockAuto: '停靠: 自动',
-      dockToolbar: '停靠: 顶栏',
-      dockEdge: '停靠: 右侧边',
-      langLabel: 'EN',
-      hotTag: '常用',
-      disabledSuffix: '已禁用',
-      fillBtn: '填入输入框',
-      runBtn: '▶ 立即调用',
-      copyBtn: '复制',
-      copyCliBtn: '复制 CLI',
-      examplePrefix: '示例：',
-      empty: '没有匹配的命令，试试切换分类或更换搜索关键词。',
-      footerHint: '↑↓ 选择 · Enter 调用 · Esc 关闭 · 快捷键 Alt + /',
-      statusCount: (n) => `当前可用 ${n} 个命令`,
-      scanning: '正在扫描...',
-      toastCopied: (s) => `已复制 ${s}`,
-      toastFilled: (n) => `已填入 /${n}`,
-      toastRan: (n) => `已调用 /${n}`,
-      toastNeedArgs: (n) => `已填入 /${n}，请补充参数后按 Enter 发送`,
-      toastNoComposer: (s) => `当前页无对话输入框，已复制 ${s}`,
-      toastInsertFail: '写入失败，已复制命令',
-      favAddTitle: '加入收藏',
-      favDelTitle: '取消收藏',
-    },
-    en: {
-      title: 'SlashDeck Command Palette',
-      btnTitle: 'SlashDeck Command Palette (Alt + /)',
-      edgeLabel: '/ Deck',
-      searchPlaceholder: 'Search /command, description, or plugin (e.g. plan, compact)...',
-      extraPlaceholder: 'Optional: arguments or prompt suffix...',
-      favTab: '★ Favorites',
-      recentTab: '🕒 Recent',
-      showDisabled: 'Disabled',
-      refresh: '↻ Refresh',
-      dockAuto: 'Dock: Auto',
-      dockToolbar: 'Dock: Toolbar',
-      dockEdge: 'Dock: Edge',
-      langLabel: '中文',
-      hotTag: 'Popular',
-      disabledSuffix: 'Disabled',
-      fillBtn: 'Insert',
-      runBtn: '▶ Run',
-      copyBtn: 'Copy',
-      copyCliBtn: 'Copy CLI',
-      examplePrefix: 'Example: ',
-      empty: 'No matching commands found. Try another keyword or category.',
-      footerHint: '↑↓ Select · Enter Invoke · Esc Close · Shortcut Alt + /',
-      statusCount: (n) => `${n} commands ready`,
-      scanning: 'Scanning...',
-      toastCopied: (s) => `Copied ${s}`,
-      toastFilled: (n) => `Inserted /${n}`,
-      toastRan: (n) => `Triggered /${n}`,
-      toastNeedArgs: (n) => `Inserted /${n} — type arguments and press Enter`,
-      toastNoComposer: (s) => `No active composer here; copied ${s}`,
-      toastInsertFail: 'Insert failed; copied command',
-      favAddTitle: 'Add to favorites',
-      favDelTitle: 'Remove favorite',
-    },
-  };
+  const LOCALES = window.__agSlashDeckLocales || {};
+  const UI_TEXT = LOCALES.UI_TEXT || {};
+  const LANG_OPTIONS = LOCALES.LANG_OPTIONS || [
+    { id: 'zh-CN', label: '简体中文' },
+    { id: 'zh-TW', label: '繁體中文' },
+    { id: 'en', label: 'English' },
+    { id: 'ja', label: '日本語' },
+    { id: 'ko', label: '한국어' },
+  ];
+  const COMMAND_EXTRA_I18N = LOCALES.COMMAND_EXTRA_I18N || {};
 
   const state = {
     catalog: null,
@@ -110,7 +49,31 @@
   let toastHideTimer = null;
   const activeTimers = new Set();
 
-  const t = () => I18N[state.prefs?.lang === 'en' ? 'en' : 'zh-CN'];
+  const curLang = () => (UI_TEXT[state.prefs?.lang] ? state.prefs.lang : 'zh-CN');
+  const t = () => UI_TEXT[curLang()] || UI_TEXT['zh-CN'] || {};
+
+  function resolveCommandTexts(cmd, lang) {
+    const extra = COMMAND_EXTRA_I18N[cmd.name]?.[lang];
+    if (extra) {
+      return {
+        title: extra.title || cmd.titleEn || cmd.title || cmd.name,
+        summary: extra.summary || cmd.summaryEn || cmd.summary || '',
+        detail: lang === 'zh-TW' ? (cmd.detail || '') : (cmd.detailEn || ''),
+      };
+    }
+    if (lang === 'zh-CN' || lang === 'zh-TW') {
+      return {
+        title: cmd.title || cmd.titleEn || cmd.name,
+        summary: cmd.summary || cmd.summaryEn || '',
+        detail: cmd.detail || '',
+      };
+    }
+    return {
+      title: cmd.titleEn || cmd.title || cmd.name,
+      summary: cmd.summaryEn || cmd.summary || '',
+      detail: cmd.detailEn || '',
+    };
+  }
 
   function trackTimeout(fn, ms) {
     const id = setTimeout(() => {
@@ -171,6 +134,7 @@
       fg: fgRaw || (isDark ? '#f2f3f5' : '#18181b'),
       muted: isDark ? '#9ca3af' : '#64748b',
       border: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.12)',
+      selectBg: isDark ? '#23242a' : '#ffffff',
       accent,
     };
   }
@@ -558,7 +522,7 @@
         .backdrop { position: fixed; inset: 0; pointer-events: auto; background: rgba(0, 0, 0, 0.22); }
         .panel {
           position: fixed; top: 48px; right: 16px;
-          width: min(670px, calc(100vw - 28px)); max-height: min(80vh, 740px);
+          width: min(690px, calc(100vw - 28px)); max-height: min(80vh, 740px);
           display: flex; flex-direction: column; border-radius: 14px;
           border: 1px solid var(--sd-border); background: var(--sd-bg); color: var(--sd-fg);
           box-shadow: 0 18px 48px rgba(0, 0, 0, 0.34); pointer-events: auto; overflow: hidden;
@@ -571,12 +535,13 @@
           background: color-mix(in srgb, var(--sd-accent) 16%, transparent); color: var(--sd-accent);
         }
         .header-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-        .icon-btn {
+        .icon-btn, .lang-select {
           height: 26px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--sd-border);
           background: var(--sd-card); color: var(--sd-fg); font-size: 11px; cursor: pointer;
-          display: inline-flex; align-items: center; gap: 4px;
+          display: inline-flex; align-items: center; gap: 4px; outline: none;
         }
-        .icon-btn:hover { background: var(--sd-card-hover); }
+        .lang-select { background: var(--sd-select-bg); padding: 0 6px; }
+        .icon-btn:hover, .lang-select:hover { background: var(--sd-card-hover); }
         .icon-btn.active { border-color: var(--sd-accent); color: var(--sd-accent); }
         .search-row { display: grid; grid-template-columns: 1fr 0.72fr; gap: 8px; }
         .input-box {
@@ -661,7 +626,7 @@
             </div>
             <div class="header-actions">
               <button class="icon-btn" id="sd-dock" type="button"></button>
-              <button class="icon-btn" id="sd-lang" type="button"></button>
+              <select class="lang-select" id="sd-lang" aria-label="Language"></select>
               <button class="icon-btn" id="sd-toggle-disabled" type="button"></button>
               <button class="icon-btn" id="sd-refresh" type="button"></button>
               <button class="icon-btn" id="sd-close" type="button">✕</button>
@@ -682,18 +647,26 @@
       <div class="toast" id="sd-toast"></div>
     `;
 
+    const langSelect = shadowRoot.getElementById('sd-lang');
+    for (const opt of LANG_OPTIONS) {
+      const o = document.createElement('option');
+      o.value = opt.id;
+      o.textContent = opt.label;
+      langSelect.appendChild(o);
+    }
+    langSelect.addEventListener('change', (e) => {
+      const nextLang = e.target.value;
+      state.prefs = { ...state.prefs, lang: nextLang };
+      sendBridge({ type: 'patchPrefs', patch: { lang: nextLang } });
+      renderPanel();
+      syncBorderButton();
+    });
+
     shadowRoot.querySelector('.backdrop').addEventListener('click', () => setOpen(false));
     shadowRoot.getElementById('sd-close').addEventListener('click', () => setOpen(false));
     shadowRoot.getElementById('sd-refresh').addEventListener('click', () => {
       shadowRoot.getElementById('sd-status').textContent = t().scanning;
       sendBridge({ type: 'refresh' });
-    });
-    shadowRoot.getElementById('sd-lang').addEventListener('click', () => {
-      const nextLang = state.prefs?.lang === 'en' ? 'zh-CN' : 'en';
-      state.prefs = { ...state.prefs, lang: nextLang };
-      sendBridge({ type: 'patchPrefs', patch: { lang: nextLang } });
-      renderPanel();
-      syncBorderButton();
     });
     shadowRoot.getElementById('sd-dock').addEventListener('click', () => {
       const order = ['auto', 'toolbar', 'edge'];
@@ -775,6 +748,7 @@
     hostEl.style.setProperty('--sd-fg', th.fg);
     hostEl.style.setProperty('--sd-muted', th.muted);
     hostEl.style.setProperty('--sd-border', th.border);
+    hostEl.style.setProperty('--sd-select-bg', th.selectBg);
     hostEl.style.setProperty('--sd-accent', th.accent);
   }
 
@@ -796,6 +770,7 @@
         return false;
       }
       if (!q) return true;
+      const extraAll = Object.values(COMMAND_EXTRA_I18N[cmd.name] || {}).flatMap((x) => [x.title, x.summary]);
       const hay = [
         '/' + cmd.name,
         cmd.name,
@@ -807,6 +782,7 @@
         cmd.detailEn,
         cmd.sourceLabel,
         cmd.sourceLabelEn,
+        ...extraAll,
         ...(cmd.keywords || []),
       ]
         .join(' ')
@@ -818,11 +794,7 @@
       return [...filtered].sort((a, b) => (recentIndex.get(a.name) ?? 999) - (recentIndex.get(b.name) ?? 999));
     }
     if (state.category === 'all' && !q) {
-      return [...filtered].sort((a, b) => {
-        const fa = favSet.has(a.name) ? 0 : 1;
-        const fb = favSet.has(b.name) ? 0 : 1;
-        return fa - fb;
-      });
+      return [...filtered].sort((a, b) => (favSet.has(a.name) ? 0 : 1) - (favSet.has(b.name) ? 0 : 1));
     }
     return filtered;
   }
@@ -831,16 +803,16 @@
     const tabsEl = shadowRoot?.getElementById('sd-tabs');
     if (!tabsEl) return;
     const copy = t();
-    const isEn = state.prefs?.lang === 'en';
+    const catMap = copy.categories || {};
     const favCount = (state.prefs?.favorites || []).length;
     const recentCount = (state.prefs?.recent || []).length;
     const cats = [
-      { id: 'all', label: isEn ? 'All' : '全部', count: state.catalog?.stats?.enabled || 0 },
+      { id: 'all', label: copy.allTab || catMap.all || 'All', count: state.catalog?.stats?.enabled || 0 },
       { id: 'favorites', label: copy.favTab, count: favCount },
       { id: 'recent', label: copy.recentTab, count: recentCount },
       ...(state.catalog?.categories || []).filter((c) => c.id !== 'all').map((c) => ({
         id: c.id,
-        label: isEn ? (c.labelEn || c.label) : c.label,
+        label: catMap[c.id] || c.labelEn || c.label,
         count: c.count,
       })),
     ];
@@ -864,8 +836,9 @@
     const listEl = shadowRoot?.getElementById('sd-list');
     const countEl = shadowRoot?.getElementById('sd-count');
     if (!listEl) return;
+    const lang = curLang();
     const copy = t();
-    const isEn = state.prefs?.lang === 'en';
+    const useEnSource = lang !== 'zh-CN' && lang !== 'zh-TW';
     const favSet = new Set(state.prefs?.favorites || []);
     if (countEl) countEl.textContent = String(filtered.length);
     if (state.selectedIndex >= filtered.length) state.selectedIndex = 0;
@@ -880,6 +853,7 @@
     }
 
     filtered.forEach((cmd, idx) => {
+      const localized = resolveCommandTexts(cmd, lang);
       const isFav = favSet.has(cmd.name);
       const card = document.createElement('div');
       card.className =
@@ -916,7 +890,7 @@
 
       const titleSpan = document.createElement('span');
       titleSpan.className = 'cmd-title';
-      titleSpan.textContent = isEn ? (cmd.titleEn || cmd.title || cmd.name) : (cmd.title || cmd.name);
+      titleSpan.textContent = localized.title;
       left.appendChild(titleSpan);
 
       if (cmd.hot) {
@@ -926,7 +900,7 @@
         left.appendChild(hotTag);
       }
 
-      const srcLabel = isEn ? (cmd.sourceLabelEn || cmd.sourceLabel) : cmd.sourceLabel;
+      const srcLabel = useEnSource ? (cmd.sourceLabelEn || cmd.sourceLabel) : cmd.sourceLabel;
       const srcTag = document.createElement('span');
       srcTag.className = 'tag';
       srcTag.textContent = cmd.disabled ? `${srcLabel} · ${copy.disabledSuffix}` : srcLabel;
@@ -979,17 +953,15 @@
       top.append(left, actions);
       card.appendChild(top);
 
-      const summaryTxt = isEn ? (cmd.summaryEn || cmd.summary || '') : (cmd.summary || '');
       const summary = document.createElement('div');
       summary.className = 'summary';
-      summary.textContent = summaryTxt;
+      summary.textContent = localized.summary;
       card.appendChild(summary);
 
-      const detailTxt = isEn ? (cmd.detailEn || cmd.detail || '') : (cmd.detail || '');
-      if (detailTxt && detailTxt !== summaryTxt) {
+      if (localized.detail && localized.detail !== localized.summary) {
         const detail = document.createElement('div');
         detail.className = 'detail';
-        detail.textContent = detailTxt;
+        detail.textContent = localized.detail;
         card.appendChild(detail);
       }
 
@@ -1016,7 +988,7 @@
     shadowRoot.getElementById('sd-title').textContent = copy.title;
     shadowRoot.getElementById('sd-search').placeholder = copy.searchPlaceholder;
     shadowRoot.getElementById('sd-extra').placeholder = copy.extraPlaceholder;
-    shadowRoot.getElementById('sd-lang').textContent = copy.langLabel;
+    shadowRoot.getElementById('sd-lang').value = curLang();
     shadowRoot.getElementById('sd-refresh').textContent = copy.refresh;
     shadowRoot.getElementById('sd-footer-hint').textContent = copy.footerHint;
 
