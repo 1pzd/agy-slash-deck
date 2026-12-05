@@ -23,11 +23,14 @@
   <a href="README.ko.md">한국어</a>
 </p>
 
-[核心特性](#核心特性) · [便捷安装](#便捷安装) · [快捷键](#快捷键说明) · [开发与打包](#开发与打包) · [参与贡献](CONTRIBUTING.md)
+[在线交互预览](https://1pzd.github.io/agy-slash-deck/) · [核心特性](#核心特性) · [便捷安装](#便捷安装) · [快捷键](#快捷键说明) · [11 合 1 插件全家桶](https://github.com/1pzd/agy-plugins-pack) · [社区讨论](https://github.com/1pzd/agy-slash-deck/discussions) · [参与贡献](CONTRIBUTING.md)
 
 </div>
 
 ---
+
+> [!TIP]
+> **想一次性装齐所有 Antigravity 热门插件？** 查看 **[`agy-plugins-pack`](https://github.com/1pzd/agy-plugins-pack)** —— 集合了 **SlashDeck + Claude Studio + Usage Monitor + agy-fast + Tokless + 官方 Web/科研套件**（11 款插件一条命令全量安装，完整保留原作者署名）。
 
 ## 为什么做 SlashDeck？
 

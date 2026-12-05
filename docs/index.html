@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SlashDeck (agy-slash-deck) — Interactive Antigravity Command Palette</title>
+  <meta name="description" content="One-click border shortcut (Alt+/) and 5-language searchable command deck for Google Antigravity /slash commands." />
+  <style>
+    :root {
+      --bg: #141413;
+      --surface: #1d1c1a;
+      --card: #262522;
+      --border: #3a3733;
+      --text: #f5f2eb;
+      --muted: #a69f94;
+      --accent: #d97757;
+      --accent2: #58a6ff;
+      --ok: #3fb950;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: Inter, "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(circle at 20% 0%, rgba(217,119,87,.14), transparent 36%), var(--bg);
+      color: var(--text); line-height: 1.55;
+    }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 30px 20px 64px; }
+    .nav { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; }
+    .slash-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: #141413; display: grid; place-items: center; font-weight: 900; font-size: 18px; }
+    .links { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: var(--accent); border-color: transparent; color: #141413; }
+    .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 22px; align-items: start; }
+    @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+    h1 { margin: 0 0 12px; font-size: clamp(28px, 4vw, 42px); letter-spacing: -0.02em; line-height: 1.15; }
+    .sub { color: var(--muted); margin: 0 0 18px; font-size: 15px; }
+    .install-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .install-row { display: flex; gap: 8px; margin-top: 8px; }
+    pre {
+      flex: 1; margin: 0; padding: 10px 12px; border-radius: 8px; background: #100f0e; border: 1px solid #2e2c28;
+      font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; color: #f1ece2; overflow-x: auto;
+    }
+    .demo-shell {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,.45);
+    }
+    .demo-titlebar {
+      display: flex; justify-content: space-between; align-items: center; padding: 10px 14px;
+      background: #191816; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted);
+    }
+    .deck-btn {
+      width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(217,119,87,.55);
+      background: rgba(217,119,87,.16); color: var(--accent); font-weight: 800; cursor: pointer;
+    }
+    .demo-body { padding: 14px; }
+    .demo-controls { display: flex; gap: 8px; margin-bottom: 10px; }
+    .demo-input {
+      flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: #11100f; color: var(--text); font-size: 13px;
+    }
+    select {
+      padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: #11100f; color: var(--text); font-size: 12px;
+    }
+    .cmd-list { display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto; }
+    .cmd-item {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card);
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .cmd-item:hover { border-color: var(--accent); }
+    .cmd-name { font-family: ui-monospace, Consolas, monospace; color: var(--accent); font-weight: 700; font-size: 13px; }
+    .cmd-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .composer-preview {
+      margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #11100f;
+      border: 1px dashed var(--border); font-size: 12.5px; color: var(--ok);
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .pack-banner {
+      margin-top: 22px; padding: 14px 18px; border-radius: 14px; border: 1px solid rgba(88,166,255,.35);
+      background: rgba(88,166,255,.08); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      font-size: 13.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="nav">
+      <div class="logo"><div class="slash-icon">/</div><span>SlashDeck</span></div>
+      <div class="links">
+        <a class="btn" href="https://1pzd.github.io/agy-plugins-pack/" target="_blank" rel="noreferrer">11-in-1 Plugins Pack</a>
+        <a class="btn" href="https://github.com/1pzd/agy-slash-deck/releases/latest" target="_blank" rel="noreferrer">Download v1.1.0</a>
+        <a class="btn btn-primary" href="https://github.com/1pzd/agy-slash-deck" target="_blank" rel="noreferrer">GitHub Star ⭐</a>
+      </div>
+    </header>
+
+    <div class="hero">
+      <div>
+        <h1>Every Antigravity <code>/slash</code> command, 1 click away.</h1>
+        <p class="sub">
+          SlashDeck attaches a sleek <strong><code>/</code> border shortcut</strong> (<code>Alt + /</code>) to Google Antigravity, scans built-ins, plugins, workspace workflows &amp; CLI commands live, and renders a 5-language searchable command atlas with instant execution.
+        </p>
+
+        <div class="install-card">
+          <div style="font-size:12px;color:#a69f94;font-weight:600;">Windows (PowerShell)</div>
+          <div class="install-row">
+            <pre id="ps">irm https://raw.githubusercontent.com/1pzd/agy-slash-deck/main/install.ps1 | iex</pre>
+            <button class="btn" data-copy="ps" type="button">Copy</button>
+          </div>
+          <div style="font-size:12px;color:#a69f94;font-weight:600;margin-top:12px;">macOS / Linux (sh)</div>
+          <div class="install-row">
+            <pre id="sh">curl -fsSL https://raw.githubusercontent.com/1pzd/agy-slash-deck/main/install.sh | sh</pre>
+            <button class="btn" data-copy="sh" type="button">Copy</button>
+          </div>
+        </div>
+
+        <div class="pack-banner">
+          <span>Want <strong>Claude Studio + Usage Monitor + agy-fast + Tokless + Science + SlashDeck</strong> together?</span>
+          <a class="btn" href="https://github.com/1pzd/agy-plugins-pack" target="_blank" rel="noreferrer">Open 11-in-1 Pack →</a>
+        </div>
+      </div>
+
+      <div class="demo-shell">
+        <div class="demo-titlebar">
+          <span>Antigravity Border Preview · Press / or click button →</span>
+          <button class="deck-btn" id="toggleDemo" title="SlashDeck (Alt + /)">/</button>
+        </div>
+        <div class="demo-body">
+          <div class="demo-controls">
+            <input class="demo-input" id="search" placeholder="Search /compact, /plan, /swarm, audit..." />
+            <select id="langSelect">
+              <option value="zh-CN">简体中文</option>
+              <option value="zh-TW">繁體中文</option>
+              <option value="en">English</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+            </select>
+          </div>
+          <div class="cmd-list" id="cmdList"></div>
+          <div class="composer-preview" id="composer">Click any command above to preview composer insertion...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE = [
+      { cmd: "/compact", i18n: { "zh-CN": "压缩当前会话上下文，释放 Token 空间并防止自动截断", "zh-TW": "壓縮當前會話上下文，釋放 Token 空間", en: "Summarize & compact conversation context to free token budget", ja: "会話コンテキストを圧縮してトークン枠を解放", ko: "대화 컨텍스트를 압축해 토큰 여유 확보" } },
+      { cmd: "/plan", i18n: { "zh-CN": "先生成分步实施计划并确认，再开始改代码", "zh-TW": "先產生分步實施計劃並確認，再開始修改代碼", en: "Enter planning mode before modifying code", ja: "コード変更前にステップ計画を作成", ko: "코드 수정 전 단계별 계획 수립" } },
+      { cmd: "/swarm", i18n: { "zh-CN": "拉起多 Agent 协作蜂群，并行拆解复杂工程", "zh-TW": "啟動多 Agent 協作蜂群，並行拆解複雜工程", en: "Launch multi-agent swarm board for parallel tasks", ja: "複数エージェントのSwarm協調モードを起動", ko: "병렬 작업을 위한 멀티 에이전트 스웜 실행" } },
+      { cmd: "/token-audit", i18n: { "zh-CN": "审计真实 Token 账单、缓存断层与 MCP 底座税", "zh-TW": "審計真實 Token 帳單與快取斷層", en: "Audit real token bills, prefix cache breaks & MCP overhead", ja: "トークン消費・キャッシュ断層・MCPコストを監査", ko: "토큰 사용량 및 캐시 단절·MCP 비용 감사" } },
+      { cmd: "/code-skeleton", i18n: { "zh-CN": "提取函数/类签名与行号骨架，探索源码省流 85%+", "zh-TW": "提取函式與類別行號骨架，省流 85%+", en: "Extract compact AST skeletons with line ranges before reading", ja: "AST構文スケルトンと行番号を抽出して省トークン化", ko: "AST 코드 스켈레톤 및 라인 범위 추출" } },
+      { cmd: "/studio-doctor", i18n: { "zh-CN": "一键诊断 Claude Studio 注入、主题配色与侧边栏状态", "zh-TW": "一鍵診斷 Claude Studio 注入與側邊欄狀態", en: "Diagnose Claude Studio theme injection, CDP port & sidecar", ja: "Claude Studioの注入状態やテーマを自動診断", ko: "Claude Studio 테마 및 사이드카 상태 진단" } }
+    ];
+
+    let curLang = "zh-CN";
+    function render() {
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const box = document.getElementById("cmdList");
+      box.innerHTML = "";
+      for (const item of SAMPLE) {
+        const desc = item.i18n[curLang];
+        if (q && !item.cmd.includes(q) && !desc.toLowerCase().includes(q)) continue;
+        const row = document.createElement("div");
+        row.className = "cmd-item";
+        row.innerHTML = `<div><div class="cmd-name">${item.cmd}</div><div class="cmd-desc">${desc}</div></div><span style="font-size:12px;color:#d97757;">Insert ▶</span>`;
+        row.addEventListener("click", () => {
+          document.getElementById("composer").textContent = `Composer inserted & selected chip: ${item.cmd} `;
+        });
+        box.appendChild(row);
+      }
+    }
+    document.getElementById("search").addEventListener("input", render);
+    document.getElementById("langSelect").addEventListener("change", (e) => { curLang = e.target.value; render(); });
+    document.getElementById("toggleDemo").addEventListener("click", () => {
+      document.getElementById("search").focus();
+      document.getElementById("composer").textContent = "SlashDeck overlay toggled (Alt + /) ✓";
+    });
+    document.querySelectorAll("[data-copy]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        await navigator.clipboard.writeText(document.getElementById(btn.dataset.copy).textContent);
+        const old = btn.textContent;
+        btn.textContent = "Copied ✓";
+        setTimeout(() => btn.textContent = old, 1400);
+      });
+    });
+    render();
+  </script>
+</body>
+</html>

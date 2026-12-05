@@ -23,11 +23,14 @@
   <a href="README.ko.md">한국어</a>
 </p>
 
-[Features](#features) · [Quick Install](#quick-install) · [Shortcuts](#keyboard-shortcuts) · [Development](#development--packaging) · [Contributing](CONTRIBUTING.md)
+[Live Demo](https://1pzd.github.io/agy-slash-deck/) · [Features](#features) · [Quick Install](#quick-install) · [Shortcuts](#keyboard-shortcuts) · [11-in-1 Pack](https://github.com/1pzd/agy-plugins-pack) · [Discussions](https://github.com/1pzd/agy-slash-deck/discussions) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
 ---
+
+> [!TIP]
+> **Looking for the full Antigravity setup?** Try **[`agy-plugins-pack`](https://github.com/1pzd/agy-plugins-pack)** — a single one-line installer bundling **SlashDeck + Claude Studio + Usage Monitor + agy-fast + Tokless + Modern Web & Science suites** (11 plugins in 1 command, with full upstream credits).
 
 ## Why SlashDeck?
 
