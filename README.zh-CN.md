@@ -25,6 +25,14 @@
 
 [在线交互预览](https://1pzd.github.io/agy-slash-deck/) · [核心特性](#核心特性) · [便捷安装](#便捷安装) · [快捷键](#快捷键说明) · [11 合 1 插件全家桶](https://github.com/1pzd/agy-plugins-pack) · [社区讨论](https://github.com/1pzd/agy-slash-deck/discussions) · [参与贡献](CONTRIBUTING.md)
 
+<br />
+
+<a href="https://1pzd.github.io/agy-slash-deck/">
+  <img src="assets/demo.gif" alt="SlashDeck 交互演示动图 — 悬停顶栏 / 按钮、一键展开 87 条命令图鉴、滚轮浏览、收藏与一键调用" width="840" />
+</a>
+
+<sub>悬停顶栏 <code>/</code> 图标（或按 <code>Alt + /</code>）→ 一键展开 87 条实时扫描命令 → 滚轮浏览、点亮 ★ 收藏、一键填入或立即运行。</sub>
+
 </div>
 
 ---

@@ -25,6 +25,14 @@
 
 [Live Demo](https://1pzd.github.io/agy-slash-deck/) · [Features](#features) · [Quick Install](#quick-install) · [Shortcuts](#keyboard-shortcuts) · [11-in-1 Pack](https://github.com/1pzd/agy-plugins-pack) · [Discussions](https://github.com/1pzd/agy-slash-deck/discussions) · [Contributing](CONTRIBUTING.md)
 
+<br />
+
+<a href="https://1pzd.github.io/agy-slash-deck/">
+  <img src="assets/demo.gif" alt="SlashDeck Interactive Demo — Hover toolbar shortcut, expand 87 live slash commands, scroll, star & invoke in one click" width="840" />
+</a>
+
+<sub>Hover the top-bar <code>/</code> button (or press <code>Alt + /</code>) → expand all live slash commands → scroll, star ★, insert, or run in one click.</sub>
+
 </div>
 
 ---
